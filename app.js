@@ -88,7 +88,7 @@ function dock(p){
  const main=(t,key='next')=>btn(key,t,'cta')
  const mini=(t,key)=>btn(key,t,'miniAction')
  const chips=(key,filter)=>'<div class="peers">'+s.players.filter(filter).map(q=>btn(key+':'+q.id,face(q.id)+'<span>'+q.name+'</span>','friend')).join('')+'</div>'
- if(offline||network&&!room)return row(offline||'Đang vào phòng…',offline?mini('Đổi phòng','talk'):'')
+ if(offline||network&&!room)return row(offline||'Đang vào phòng…',offline?mini('Đổi phòng','changeRoom'):'')
  if(roll)return row('',main(roll.revealed?roll.dice.join(' + ')+' = '+roll.n:'Đang gieo…','go'))
  if(k==='deposit'||k==='responses'){
   const give=k==='deposit'
@@ -165,7 +165,18 @@ function show(m=''){
  const team=(action='team')=>'<div class="grid">'+s.players.filter(q=>action!=='silence'||q.id!==R.actor(s,'silencer')).map(q=>btn(action+':'+q.id,face(q.id)+`<span>${q.name} · ${q.wallet} ◈<br>${R.ROLES[q.role]}</span>`,p===q?'selected':'')).join('')+'</div>'
  const text=t=>'<p>'+t+'</p>'
  const journal=m==='book'||(m==='phase'&&k.includes('journal'))
- if(m==='menu'&&network)return panel('Phòng '+code,text(room?room.online.length+' bạn đang chơi':'Đang kết nối…')+(me===room?.host?[15,30,45,60,90].map(v=>btn('limit:'+v,v+'s',v===clock.limit?'selected':'')).join(''):''),btn('invite','Mời bạn')+btn('talk','Nhóm mình')+btn('guide',guideOn?'Ẩn bạn nhỏ':'Bật bạn nhỏ')+btn('close','Về bàn','primary'),'EmCoin')
+ if(m==='changeRoom'&&network){
+  panel('Đổi phòng','<form id="changeRoom"><input required maxlength="32" pattern="[a-zA-Z0-9_\\-]{4,32}" aria-label="Mã phòng" placeholder="Mã phòng"><button class="primary">Vào</button></form>',btn('menu','Quay lại'),'EmCoin')
+  const form=$('changeRoom')
+  form.onsubmit=e=>{
+   e.preventDefault()
+   const url=new URL(location.href)
+   url.searchParams.set('room',form.querySelector('input').value)
+   location.href=url.href
+  }
+  return
+ }
+ if(m==='menu'&&network)return panel('Phòng '+code,text(room?room.online.length+' bạn đang chơi':'Đang kết nối…')+(me===room?.host?[15,30,45,60,90].map(v=>btn('limit:'+v,v+'s',v===clock.limit?'selected':'')).join(''):''),btn('invite','Mời bạn')+btn('changeRoom','Đổi phòng')+btn('guide',guideOn?'Ẩn bạn nhỏ':'Bật bạn nhỏ')+btn('close','Về bàn','primary'),'EmCoin')
  if(m==='menu')return panel('Đảo Trao Gửi',text('Thời gian mỗi bước sau khi tung xúc xắc')+'<div>'+[15,30,45,60,90].map(v=>btn('limit:'+v,v+'s',v===clock.limit?'selected':'')).join('')+'</div>'+text('Hết giờ sẽ bỏ qua thao tác chưa xác nhận. Thời lượng mới áp dụng từ bước sau.'),btn('room','Phòng mẫu')+btn('scenes','Xem cảnh')+btn('guide',guideOn?'Ẩn bạn nhỏ':'Bật bạn nhỏ 3D')+btn('clean','Ẩn giao diện')+btn('close','Chơi tiếp','primary'),'EmCoin')
  if(m==='room')return panel('Vòng tròn của mình',text('Chọn số người để bắt đầu ván mẫu mới.'),[5,6,7,8,9,10].map(n=>btn('new:'+n,(n>=7?'Đầy đủ':'Ngắn gọn')+' · '+n)).join(''),'EmCoin')
  if(m==='scenes')return panel('Chọn cảnh mẫu',text('Mở ván mẫu mới tại ô đã chọn.'),Object.entries(R.TILE).map(([i,t])=>btn('scene:'+i,t.name)).join('')+btn('final','Thắng chung','primary'),'EmCoin')
@@ -485,7 +496,7 @@ $('mood').onchange=e=>guideAction('mood',e.target.value)
 $('speak').onclick=()=>speak('Mình đang lắng nghe!')
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return
- if(!$('chat').hidden)$('chat').hidden=true
+ if(!$('chat').hidden)$('closeChat').click()
  else if(!$('guideTools').hidden)$('guideTools').hidden=true
  else if(library&&!shade.querySelector('.preview').hidden)inspectCard(0)
  else if(reading)show()

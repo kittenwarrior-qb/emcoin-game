@@ -26,7 +26,7 @@ Người điều phối thao tác thay các ghế. Trình duyệt không xác th
 
 ## Chơi cùng phòng
 
-Sau khi cài gói bằng npm ci, chạy npm start. Mở http://127.0.0.1:4186/?room=emcoin trên hai tab. Người vào đầu điều phối ván. Mỗi kết nối nhận một ghế với tên mẫu, người điều phối hỗ trợ các ghế trống. Tải lại cùng tab để lấy lại ghế. Muốn đổi nhóm, mở chat → Đổi phòng và nhập cùng mã gồm 4–32 ký tự chữ, số, gạch ngang hoặc gạch dưới.
+Sau khi cài gói bằng npm ci, chạy npm start. Mở http://127.0.0.1:4186/?room=emcoin trên hai tab. Người vào đầu điều phối ván. Mỗi kết nối nhận một ghế với tên mẫu, người điều phối hỗ trợ các ghế trống. Tải lại cùng tab để lấy lại ghế. Muốn đổi nhóm, mở Menu → Đổi phòng và nhập cùng mã gồm 4–32 ký tự chữ, số, gạch ngang hoặc gạch dưới.
 
 Để thử trên nhiều thiết bị trong mạng nội bộ tin cậy, chạy node room.cjs --lan rồi mở địa chỉ IP nội bộ được in ra ở máy chủ. Trong menu chọn Mời bạn để sao chép đường dẫn đang mở. Có thể thay đường dẫn bằng /EmCoin.html, /AnhSao.html hoặc /GocHocTap.html và giữ nguyên mã phòng. Thêm &seats=7 đến &seats=10 hoặc &seats=6 khi tạo phòng mới để đổi số ghế. Mặc định là 5.
 

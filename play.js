@@ -1,4 +1,4 @@
-import {network,code} from './room.js'
+import {network} from './room.js'
 const $=id=>document.getElementById(id)
 const phases={situation:'Tình huống',connector:'Kết nối',responses:'Phản hồi',healing:'Chữa giọng',care:'Tự ôm',emotion:'Cảm xúc',story:'Kể chuyện',reflection:'Lắng nghe',deposit:'Góp Coin',gate:'Về đích'}
 let timer
@@ -70,14 +70,6 @@ export function createClock(onTimeout){
 export function installChat(say,send){
  const list=$('messages'),form=$('composer'),input=$('message'),drawer=$('chat')
  let unread=0,current,self
- $('roomOptions').hidden=!network
- $('roomCode').value=code
- $('chatRoom').onsubmit=e=>{
-  e.preventDefault()
-  const url=new URL(location.href)
-  url.searchParams.set('room',$('roomCode').value.trim())
-  location.href=url.href
- }
  $('speaker').hidden=network
  function add(id,text){
   const line=document.createElement('p'),tag=document.createElement('b')
@@ -90,6 +82,7 @@ export function installChat(say,send){
  }
  function toggle(open){
   drawer.hidden=!open
+  $('openChat').setAttribute('aria-expanded',String(open))
   if(open){unread=0;$('unread').textContent='';list.scrollTop=list.scrollHeight;if(matchMedia('(pointer:fine)').matches)input.focus()}
  }
  $('openChat').onclick=()=>toggle(drawer.hidden)
@@ -105,7 +98,7 @@ export function installChat(say,send){
  $('quick').onclick=e=>{if(e.target.tagName==='BUTTON'){input.value=e.target.textContent;form.requestSubmit()}}
  return {add,update(s,me,clear=false){
   current=s;self=me
-  $('chatMode').textContent=network?'Phòng '+code+' · '+(s.players[me]?.name||'Đang vào bàn'):'Cùng chơi trên máy này'
+
   if(!clear)return
   $('speaker').replaceChildren(...s.players.map(q=>new Option(q.name,q.id)))
   $('speaker').value=String(s.sender);list.replaceChildren();input.value=''

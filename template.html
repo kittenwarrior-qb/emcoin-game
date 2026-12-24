@@ -215,7 +215,7 @@ canvas{touch-action:none}
 #chat h2{font-size:1.35rem;margin:0}
 #chat small{font-size:.91rem;color:#356879}
 #messages{flex:1;overflow:auto;min-height:0}
-#messages:empty:after{content:"Chọn một lời nhắn bên dưới nhé!";display:block;margin:1.2rem 0;color:#457385}
+
 #messages p{margin:.4rem 0;padding:.56rem .8rem;border-radius:1rem;background:#e6f7f3;overflow-wrap:anywhere;font-size:1.04rem;white-space:pre-wrap}
 #messages b{display:block;color:#127273;font-size:.9rem}
 #composer,#quick,#guideTools{align-items:center;gap:.4rem}
@@ -223,7 +223,7 @@ canvas{touch-action:none}
 #quick{flex-wrap:wrap}
 #chat button,#chat select,#guideTools button,#guideTools select{font:inherit;padding:.46rem .66rem;border-radius:2rem;border:none;color:#fff;background:#22617c;cursor:pointer}
 #quick button,#chat select,#guideTools select{background:#d9f1ed;color:#15475c}
-#chat #closeChat{position:absolute;right:.85rem;top:.86rem}
+#chat #closeChat{position:absolute;right:.6rem;top:.55rem;padding:0;display:grid;place-items:center;width:32px;height:32px;background:#e0f3f2;color:#1f6072;box-shadow:none}#chat h2{min-height:28px;line-height:28px}#openChat[aria-expanded=true]{background:#257b83}
 #message{flex:1;min-width:0;border:1px solid #b6d5d2;color:#164467;border-radius:2rem;padding:.66rem;font:inherit}
 #guideTools{left:50%;top:12%;transform:translateX(-50%);background:#fff;border-radius:2rem;padding:.26rem;box-shadow:0 .2rem .45rem #1d648333;white-space:nowrap}
 .reading #guideTools{display:none}
@@ -252,11 +252,11 @@ body:not(.reading) #notice{bottom:17%}
 .overview .chosen:after{content:"✓";position:absolute;right:-.4rem;top:-.48rem;background:#10897d;border:.15rem solid white;border-radius:50%;width:1.9rem;line-height:1.9rem;font-size:1.3rem}
 .actions .seeAll{background:#092c458c!important;color:#fff;box-shadow:none;font-size:1rem}
 .stage .heading small{line-height:1.35}
-#chatRoom{display:flex;gap:.45rem;margin:.55rem 0}
-#roomCode{font:inherit;border:1px solid #a7d5d1;border-radius:1.4rem;min-width:0;flex:1;padding:.5rem}
-#roomOptions summary{cursor:pointer}
-#chat:has(details[open]) #quick{display:none}
-#chatMode{overflow-wrap:anywhere}
+
+
+
+
+
 .watching .cta{visibility:hidden;pointer-events:none}
 .watching footer:after{content:"Đang chờ đến lượt";position:absolute;left:50%;transform:translateX(-50%);background:#e9fffbdd;color:#23657a;padding:.78rem 1.5rem;border-radius:2rem;white-space:nowrap}
 .watching.reading footer:after{display:none}
@@ -332,10 +332,10 @@ body.lite #shade.stage[data-step=library]{background:radial-gradient(ellipse,#e5
 #chat #messages b{font-size:max(.93rem,12px)}
 #chat #quick button{padding:.48rem .69rem}
 #chat #speaker{max-width:25%}
-#chat #roomOptions{font-size:max(.9rem,12px)}
+
 #chat #quick{gap:.35rem}
 #chat #quick button:last-child{background:#ffdae2;color:#983352}
-#chat #chatMode{font-size:max(.96rem,12px)}
+
 #ui .roster .seat.online{box-shadow:0 0 0 .13rem #4cd6b4}
 #ui .roster .seat.self{outline:.19rem solid #8c68e3}
 #ui .health b{font-family:Q}
@@ -356,12 +356,11 @@ body:has(.peers .friend:nth-child(7)) #notice:not(:empty){bottom:36%}
  #ui .wallet.ready{min-height:38px}
  #ui .player{min-height:38px}
 }
-</style>
+#changeRoom{display:flex;gap:.6rem;justify-content:center;align-items:center;margin:1rem auto}#changeRoom input{font:inherit;color:#174861;padding:.72rem 1rem;border:none;border-radius:2rem;width:14rem}</style>
 <div id="pace" hidden><i id="timerRing"></i><b id="time"></b><span id="progress"></span></div>
 <div id="tools"><button id="openChat" class="round" title="Trò chuyện" aria-label="Trò chuyện"><svg viewBox="0 0 24 24"><path d="M6 18l-3 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H6zM7 9h10M7 13h6"/></svg><span id="unread"></span></button></div>
-<aside id="chat" hidden><h2>Nhóm mình</h2><small id="chatMode">Ván mẫu · Chỉ trên máy này</small>
-<details id="roomOptions"><summary>Đổi phòng</summary><small>Cùng mã, cùng bàn.</small><form id="chatRoom"><input id="roomCode" pattern="[a-zA-Z0-9_\-]{4,32}" maxlength="32" aria-label="Mã phòng" placeholder="Mã từ 4 ký tự"><button>Vào phòng</button></form></details>
-<button id="closeChat" aria-label="Đóng chat">×</button><div id="messages" role="log"></div>
+<aside id="chat" hidden><h2>Nhóm mình</h2>
+<button id="closeChat" aria-label="Đóng chat"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="messages" role="log"></div>
 <div id="quick"><button>Mình đang nghe</button><button>Cảm ơn</button><button>Ôm bạn ♥</button></div>
 <form id="composer"><select id="speaker" aria-label="Người gửi"></select><input id="message" maxlength="240" autocomplete="off" placeholder="Nhắn cả nhóm…" aria-label="Tin nhắn"><button>Gửi</button></form></aside>
 <div id="guideTools" hidden><select id="motion" aria-label="Hành động"><option value="float">Lơ lửng</option><option value="walk">Đi bộ</option><option value="idle">Đứng</option></select><select id="mood" aria-label="Biểu cảm"><option value="happy">Vui</option><option value="wow">Ngạc nhiên</option><option value="sad">Buồn</option><option value="angry">Giận</option></select><button id="speak">Nói</button><button data-a="hideTools" aria-label="Đóng tùy chọn">×</button></div>

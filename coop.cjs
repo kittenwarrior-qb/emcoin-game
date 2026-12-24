@@ -32,6 +32,7 @@ const errors=[]
   await a.locator('#openChat').click();await a.locator('#quick button').first().click()
   await b.locator('#openChat').click()
   await b.waitForSelector('#messages p:has-text("Mình đang nghe")')
+  assert.equal(await b.locator('#chat details,#chatMode,#chatRoom').count(),0)
   await b.screenshot({path:'coop-chat.png'})
   for(const p of pages)await p.locator('#closeChat').click()
   await click(b,'next');await phase('connector')
@@ -48,6 +49,7 @@ const errors=[]
   await click(a,'next');await phase('journal-before')
   await click(a,'next');await phase('roll')
   for(const p of pages)assert.match(await p.locator('.player').innerText(),/Ô 2/)
+  await click(b,'menu');await click(b,'changeRoom');await b.fill('#changeRoom input','test02');await b.click('#changeRoom button');await b.waitForURL('**/*room=test02*')
   assert.deepEqual(errors,[]);console.log('Co-op OK')
  }catch(e){for(const p of pages)console.log((await p.locator('body').innerText()).slice(0,300));throw e}
  finally{await browser.close();server.close()}
