@@ -36,7 +36,7 @@ function roll(s,pair){
  log(s,s.players[s.sender].name+' tung '+a+' + '+b+' = '+s.die+' · Ô '+s.position,'move')
  s.phase='effect';resolve(s);return true
 }
-function resolve(s){if(s.effectDone||s.phase!=='effect')return;s.effectDone=true;const t=s.tile;if(t==='start')award(s,s.sender,'dừng tại Khởi Hành');if(t==='lucky')award(s,s.sender,'ô May Mắn');if(t==='storm'){const loss=Math.min(1,s.health);s.health-=loss;s.stormLoss+=loss;log(s,loss?'Bão Cảm Xúc: EmHealth mất 1 EmCoin.':'Bão Cảm Xúc: EmHealth đang 0, giữ ở 0; không âm.','storm');if(!s.players.some(p=>p.role==='silencer'))log(s,'Không có Người Im Lặng trong nhóm; không chọn mục tiêu cấm nói.');}if(t==='rest'){s.restPaid=donate(s,s.sender,true);if(!s.restPaid)log(s,'Không còn EmCoin cá nhân: không trừ âm; vẫn qua lượt ở Nghỉ Chân.');}if(t==='random'){s.roleOverrides=(s.roleOverrides||[]).filter(o=>o.player!==s.sender);s.roleOverrides.push({player:s.sender,remaining:3});s.hostOverride={host:host(s),player:s.sender,role:s.players[s.sender].role,remaining:3};log(s,`${s.players[host(s)].name} thay vai ${ROLES[s.players[s.sender].role]} của ${s.players[s.sender].name} trong 3 lượt, tính từ lượt này.`);}s.lastResolution=TILE[t].note;}
+function resolve(s){if(s.effectDone||s.phase!=='effect')return;s.effectDone=true;const t=s.tile;if(t==='start')award(s,s.sender,'dừng tại Khởi Hành');if(t==='lucky')award(s,s.sender,'ô May Mắn');if(t==='storm'){const loss=Math.min(1,s.health);s.lastLoss=loss;s.health-=loss;s.stormLoss+=loss;log(s,loss?'Bão Cảm Xúc: EmHealth mất 1 EmCoin.':'Bão Cảm Xúc: EmHealth đang 0, giữ ở 0; không âm.','storm');if(!s.players.some(p=>p.role==='silencer'))log(s,'Không có Người Im Lặng trong nhóm; không chọn mục tiêu cấm nói.');}if(t==='rest'){s.restPaid=donate(s,s.sender,true);if(!s.restPaid)log(s,'Không còn EmCoin cá nhân: không trừ âm; vẫn qua lượt ở Nghỉ Chân.');}if(t==='random'){s.roleOverrides=(s.roleOverrides||[]).filter(o=>o.player!==s.sender);s.roleOverrides.push({player:s.sender,remaining:3});s.hostOverride={host:host(s),player:s.sender,role:s.players[s.sender].role,remaining:3};log(s,`${s.players[host(s)].name} thay vai ${ROLES[s.players[s.sender].role]} của ${s.players[s.sender].name} trong 3 lượt, tính từ lượt này.`);}s.lastResolution=TILE[t].note;}
 function silence(s,id){if(s.phase!=='silence'||s.muted!==null||id===actor(s,'silencer')||s.tile!=='storm'||!s.players[id]||!s.players.some(p=>p.role==='silencer'))return false;s.muted=id;log(s,`${s.players[id].name} được Người Im Lặng chọn; không nói trong lượt ${s.turn}.`);return true;}
 function heal(s,id){if(s.phase!=='healing'||s.healingDone||s.tile!=='lucky'||!s.players.some(p=>p.role==='healer')||id!==null&&!s.players[id])return false;s.healed=id;s.healingDone=true;if(id===s.muted)s.muted=null;log(s,id===null?'Người Chữa Lành chọn không chữa.':`${s.players[id].name} được chữa giọng.`);return true;}
 function route(s){if(['lucky','hug','rest'].includes(s.tile))return ['effect',...(s.tile==='lucky'&&s.players.some(p=>p.role==='healer')?['healing']:[]),...(s.tile==='hug'?['care']:[]),'deposit','round'];return ['effect',...(s.tile==='storm'&&s.players.some(p=>p.role==='silencer')?['silence']:[]),...(s.tile==='finish'?['gate']:[]),'situation','emotion','story','connector','reflection','responses','deposit',...(s.tile==='normal'?['shuffle']:[]),'round'];}
@@ -69,5 +69,13 @@ function prepareFinale(mode='short',n=5){
  }
  throw Error('Chưa đạt mục tiêu')
 }
-const api={TILES,TILE,ROLES,MODES,draw,create,clone,host,actor,roll,resolve,donate,silence,heal,route,next,newTurn,shuffle,readyToWin,conclude,invariant,setScenario,prepareFinale,log};root.EmCoinRules=api;if(typeof module!=='undefined')module.exports=api;
+function owner(s,hostId=0){
+ const role={silence:'silencer',care:'guide',healing:'healer',connector:'connector',reflection:'opener'}[s.phase]
+ if(role)return actor(s,role)
+ return ['effect','roll','situation','emotion','story'].includes(s.phase)?s.sender:hostId
+}
+function timed(s){
+ return ['situation','emotion','story','connector','reflection','responses','deposit','healing'].includes(s.phase)||s.phase==='care'&&s.carePicked
+}
+const api={owner,timed,TILES,TILE,ROLES,MODES,draw,create,clone,host,actor,roll,resolve,donate,silence,heal,route,next,newTurn,shuffle,readyToWin,conclude,invariant,setScenario,prepareFinale,log};root.EmCoinRules=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

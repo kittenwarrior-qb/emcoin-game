@@ -1,66 +1,29 @@
-// Only public timing metadata and explicit chat messages cross the room boundary.
-export function connectRoom(code,clock,onChat,onStatus){
- const network=location.protocol!=='file:'&&document.querySelector('meta[name="emcoin-room"]')
- let socket,channel,retry,disposed=false,shared=null,offset=0
- const broadcast=data=>{
-  if(socket?.readyState===1)socket.send(JSON.stringify(data))
-  else channel?.postMessage(data)
- }
- const send=state=>{
-  shared=state
-  broadcast({type:'timer',state:state?{...state,end:state.end+offset}:null})
- }
- function receive(data){
-  if(!data)return
-  if(data.type==='chat'&&typeof data.name==='string'&&typeof data.text==='string'){
-   onChat(data.name.slice(0,20),data.text.slice(0,240));return
-  }
-  if(data.type==='query'&&shared?.end>Date.now())send(shared)
-  if(data.type==='timer'){
-   const r=data.state
-   if(!r)clock.follow(null)
-   else if(Number.isFinite(r.end)&&Number.isFinite(r.duration)&&r.duration>0&&r.duration<=90&&
-     Number.isInteger(r.step)&&Number.isInteger(r.count)&&typeof r.name==='string'){
-    clock.follow({...r,name:r.name.slice(0,20),end:r.end-offset})
-   }
-  }
- }
+const params=new URLSearchParams(location.search)
+export const network=!!document.querySelector('meta[name="emcoin-room"]')
+export const code=network?(/^[a-zA-Z0-9_-]{4,32}$/.test(params.get('room')||'')?params.get('room'):'emcoin'):''
+export function connectRoom(receive,chat,status){
+ const key='seat:'+code
+ let socket,rev=-1,me=-1
  function open(){
   const url=new URL('/room',location.href)
   url.protocol=location.protocol==='https:'?'wss:':'ws:'
   url.searchParams.set('room',code)
+  url.searchParams.set('seats',params.get('seats')||'5')
   socket=new WebSocket(url)
-  socket.onopen=()=>broadcast({type:'hello',at:Date.now()})
+  socket.onopen=()=>send({type:'join',token:sessionStorage.getItem(key)})
   socket.onmessage=e=>{
-   if(disposed)return
-   const data=JSON.parse(e.data)
-   if(data.type==='hello'){
-    offset=data.now-(Date.now()+data.at)/2
-    onStatus('Phòng '+code+' · Đồng hồ và chat')
-    if(shared?.end>Date.now())send(shared)
-    broadcast({type:'query'})
-   }else receive(data)
+   const msg=JSON.parse(e.data)
+   if(msg.type==='seat'){me=msg.id;sessionStorage.setItem(key,msg.token)}
+   if(msg.type==='chat')chat(msg.id,msg.text)
+   if(msg.type==='state'){rev=msg.rev;receive(msg,me)}
   }
-  socket.onclose=()=>{
-   if(disposed)return
-   onStatus('Đang kết nối lại…')
-   retry=setTimeout(open,1800)
+  socket.onclose=e=>{
+   rev=-1
+   if(e.code===4001||e.code===4002)return status(e.code===4001?'Phòng đã đủ bạn':'Mã phòng chưa đúng')
+   status('Đang nối lại…');setTimeout(open,1400)
   }
  }
- if(network)open()
- else if(window.BroadcastChannel){
-  channel=new BroadcastChannel('emcoin-demo:'+code)
-  channel.onmessage=e=>receive(e.data)
-  onStatus('Cùng trình duyệt · '+code)
-  broadcast({type:'query'})
- }
- clock.publish(send)
- return {
-  postMessage:({name,text})=>broadcast({type:'chat',name,text}),
-  close(){
-   if(shared)send(null)
-   disposed=true;clearTimeout(retry);clock.publish(null)
-   channel?.close();socket?.close();clock.follow(null)
-  }
- }
+ function send(data){if(socket.readyState===1)socket.send(JSON.stringify(data))}
+ open()
+ return {move:(action,value)=>send({type:'move',action,value,rev}),say:text=>send({type:'chat',text})}
 }

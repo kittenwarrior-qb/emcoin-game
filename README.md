@@ -1,12 +1,12 @@
 # emcoin-game
 
-Prototype EmCoin 3D cho nhóm chơi trên một máy, ưu tiên màn hình ngang. Mở index.html để chọn Góc Học Tập, Góc Nhỏ Ánh Sao hoặc Đảo Trao Gửi. Mỗi tệp GocHocTap.html, AnhSao.html và EmCoin.html cũng mở trực tiếp được khi ngoại tuyến.
+Prototype EmCoin 3D cho nhóm chơi chung một máy hoặc nhiều trình duyệt, ưu tiên màn hình ngang. Mở index.html để chọn Góc Học Tập, Góc Nhỏ Ánh Sao hoặc Đảo Trao Gửi. Mỗi tệp GocHocTap.html, AnhSao.html và EmCoin.html cũng mở trực tiếp được khi ngoại tuyến.
 
 ![Hai xúc xắc trong Góc Học Tập](study.png)
 
 ## Thử một ván
 
-Chọn Menu → Phòng mẫu để đổi số người. Bấm Bắt đầu, ghi nhật ký nếu muốn rồi xem vai. Chạm một trong hai viên hoặc bấm Tung 2 xúc xắc. Kéo để xoay, dùng hai ngón hoặc con lăn để thu phóng. Chạm một bộ thẻ để xem nội dung. Menu → Xem cảnh cho phép thử riêng một ô hoặc xem điều kiện thắng trong ván mẫu mới.
+Chọn Menu → Phòng mẫu để đổi số người. Có thể ghi nhật ký trước khi bấm Bắt đầu. Chọn Xem vai hoặc Sẵn sàng. Chạm một trong hai viên hoặc bấm Tung 2 xúc xắc. Kéo để xoay, dùng hai ngón hoặc con lăn để thu phóng. Chạm một bộ thẻ để xem nội dung. Menu → Xem cảnh cho phép thử riêng một ô hoặc xem điều kiện thắng trong ván mẫu mới.
 
 ## Luật dùng để thử nghiệm
 
@@ -24,7 +24,13 @@ Chọn Menu → Phòng mẫu để đổi số người. Bấm Bắt đầu, ghi
 
 Người điều phối thao tác thay các ghế. Trình duyệt không xác thực danh tính hoặc kiểm tra nội dung trao đổi bằng lời. Nhật ký nằm trong bộ nhớ của trang dùng chung, không có khóa riêng theo người. Dùng nhật ký giấy nếu cần riêng tư. Khi có nhiều người giữ cùng vai, prototype chọn người hợp lệ đầu tiên. Bộ đếm giờ chuyển bước là tùy chọn thiết kế của bản thử. Một số bước bắt buộc như chọn người bị im lặng chờ người điều phối.
 
-room.cjs là relay thử nghiệm chat và đồng hồ cho mạng tin cậy, không đồng bộ trạng thái ván. Chạy node room.cjs rồi mở http://127.0.0.1:4186/?room=beach01 để thử trên hai tab. Chưa kiểm thử hiệu năng trên Android thật.
+## Chơi cùng phòng
+
+Sau khi cài gói bằng npm ci, chạy npm start. Mở http://127.0.0.1:4186/?room=emcoin trên hai tab. Người vào đầu điều phối ván. Mỗi kết nối nhận một ghế với tên mẫu, người điều phối hỗ trợ các ghế trống. Tải lại cùng tab để lấy lại ghế. Muốn đổi nhóm, mở chat → Đổi phòng và nhập cùng mã gồm 4–32 ký tự chữ, số, gạch ngang hoặc gạch dưới.
+
+Để thử trên nhiều thiết bị trong mạng nội bộ tin cậy, chạy node room.cjs --lan rồi mở địa chỉ IP nội bộ được in ra ở máy chủ. Trong menu chọn Mời bạn để sao chép đường dẫn đang mở. Có thể thay đường dẫn bằng /EmCoin.html, /AnhSao.html hoặc /GocHocTap.html và giữ nguyên mã phòng. Thêm &seats=7 đến &seats=10 hoặc &seats=6 khi tạo phòng mới để đổi số ghế. Mặc định là 5.
+
+Máy chủ quyết định xúc xắc, lá rút, lượt và số xu. Đồng hồ chung áp dụng cho bước có giới hạn. Thành viên có thể tự góp xu, động viên và chat. Tin nhắn được chuyển trực tiếp, nhật ký không gửi lên máy chủ. Ván chỉ giữ trong RAM và xóa sau 5 phút khi không còn kết nối. Không có đăng nhập, kiểm duyệt tin nhắn hoặc lưu ván khi khởi động lại. Chỉ thử với nhóm tin cậy có người lớn hướng dẫn. HTML mở từ tệp là bản chơi chung một máy.
 
 ## Sửa và kiểm tra
 
@@ -35,6 +41,8 @@ Dùng Node.js 22.17 trở lên và npm. Không cần Node.js để mở các HTM
     npm test
     npx playwright install chromium
     npm run smoke
+    npm run branches
+    npm run coop
 
 Có thể đặt CHROME_PATH tới Chromium sẵn có. Smoke test tạo lại ảnh chụp và ảnh xem trước. Chỉnh Themes.html cho màn chọn, template.html cho CSS, app.js cho giao diện, rules.js cho luật, world.js cho bàn và chuyển động, stars.cjs cho bảng màu. Sửa shore.js, starlight.js, study.js hoặc classroom.js cho cảnh tương ứng. Sau đó build lại.
 
