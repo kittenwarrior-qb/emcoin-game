@@ -1,3 +1,4 @@
+import {makeTotal} from './total.js'
 import {shore,shoreZ} from './shore.js'
 import {felt,woodgrain,tile} from './textures.js'
 import * as T from 'three'
@@ -234,6 +235,7 @@ const tableRoot=group()
 for(const obj of [...scene.children]){
  if(obj!==tableRoot&&obj!==beach.landscape&&!obj.isLight)tableRoot.add(obj)
 }
+const updateTotal=makeTotal(scene)
 let tablePress=-Infinity
 let guide
 export function enableGuide(){
@@ -517,7 +519,7 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
  let [x,z]=positions[pos],jump=0,f=0
  if(roll){
   f=Math.min(1,roll.age/1.24)
-  const step=Math.min(roll.n,Math.max(0,(roll.age-1.28)/.29)),index=(pos+Math.floor(step))%30,u=step%1
+  const step=Math.min(roll.n,Math.max(0,(roll.age-R.timing.walk)/R.timing.step)),index=(pos+Math.floor(step))%30,u=step%1
   ;[x,z]=positions[index].map((v,j)=>T.MathUtils.lerp(v,positions[(index+1)%30][j],u))
   jump=Math.sin(u*pi)
  }
@@ -576,6 +578,7 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
  camera.projectionMatrix.elements[9]=-((beach.backdrop?.66:1.45)+focus*.18-1.23*forest)/(2*distance*Math.tan(T.MathUtils.degToRad(camera.fov/2)))
  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
  if(guide?.root.visible){camera.updateMatrixWorld();animateGuide(t,focus)}
+ updateTotal(roll,camera,reduced.matches,R.timing)
  beach.backdrop?.(renderer,camera)
  renderer.render(scene,camera)
  return renderer.info.render

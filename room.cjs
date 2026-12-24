@@ -60,7 +60,7 @@ function createServer({dice=()=>[randomInt(1,7),randomInt(1,7)]}={}){
    if(a==='roll'&&k==='roll'&&mine){
     const pair=dice()
     rolling={dice:pair,at:Date.now()};rev++;emit(snapshot())
-    alarm=setTimeout(()=>{rolling=null;R.roll(s,pair);commit()},1630+290*(pair[0]+pair[1]))
+    alarm=setTimeout(()=>{rolling=null;R.roll(s,pair);commit()},1000*R.rollSeconds(pair[0]+pair[1]))
     return
    }
    if(k==='deposit'&&a==='give'&&Number.isInteger(n)&&acts(n)&&R.donate(s,n)){emit(snapshot());return}

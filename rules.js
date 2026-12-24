@@ -77,5 +77,7 @@ function owner(s,hostId=0){
 function timed(s){
  return ['situation','emotion','story','connector','reflection','responses','deposit','healing'].includes(s.phase)||s.phase==='care'&&s.carePicked
 }
-const api={owner,timed,TILES,TILE,ROLES,MODES,draw,create,clone,host,actor,roll,resolve,donate,silence,heal,route,next,newTurn,shuffle,readyToWin,conclude,invariant,setScenario,prepareFinale,log};root.EmCoinRules=api;if(typeof module!=='undefined')module.exports=api;
+const timing=Object.freeze({land:1.24,walk:2.28,step:.29})
+const rollSeconds=n=>timing.walk+timing.step*n+.35
+const api={timing,rollSeconds,owner,timed,TILES,TILE,ROLES,MODES,draw,create,clone,host,actor,roll,resolve,donate,silence,heal,route,next,newTurn,shuffle,readyToWin,conclude,invariant,setScenario,prepareFinale,log};root.EmCoinRules=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

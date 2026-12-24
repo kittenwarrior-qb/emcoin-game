@@ -1,0 +1,30 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+const url=require('url').pathToFileURL
+
+;(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--enable-unsafe-swiftshader']})
+ try{
+ const p=await browser.newPage({viewport:{width:960,height:500}})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e))
+ for(const [name,a,b,yaw] of [['GocHocTap',5,3,0],['AnhSao',6,6,.54],['EmCoin',4,3,-1.2]]){
+  await p.goto(url(require('path').resolve(name+'.html')).href+'?render&lite')
+  await p.waitForFunction(()=>window.renderShot(.4).calls>0)
+  await p.waitForTimeout(350)
+  const frames=await p.evaluate(({a,b,yaw})=>{
+   const base=renderRoll(1,a,b,yaw).calls
+   const visible=renderRoll(1.7,a,b).calls
+   const final=renderRoll(EmCoinRules.timing.walk+.01,a,b).calls
+   renderRoll(1.7,a,b)
+   return [base,visible,final]
+  },{a,b,yaw})
+  console.log(name,frames)
+  assert.ok(frames[0]===frames[2]&&frames[1]>frames[0])
+  await p.screenshot({path:'total-'+name+'.png'})
+ }
+ await p.evaluate(()=>{for(let n=2;n<=12;n++)renderRoll(1.6,Math.min(6,n-1),Math.max(1,n-6))})
+ await p.emulateMedia({reducedMotion:'reduce'})
+ assert.equal(await p.evaluate(()=>renderRoll(1.6,6,6).calls-renderRoll(1,6,6).calls),2)
+ assert.deepEqual(errors,[])
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

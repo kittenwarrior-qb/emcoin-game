@@ -520,8 +520,8 @@ function tick(ms){
  last=ms
  if(roll){
   roll.age=ms/1000-start
-  if(roll.age>=1.16&&!roll.revealed){roll.revealed=true;show()}
-  if(!network&&roll.age>1.63+roll.n*.29){R.roll(s,roll.dice);roll=null;R.invariant(s);show('phase')}
+  if(roll.age>=R.timing.land&&!roll.revealed){roll.revealed=true;show()}
+  if(!network&&roll.age>R.rollSeconds(roll.n)){R.roll(s,roll.dice);roll=null;R.invariant(s);show('phase')}
  }
  frame(ms/1000,s.position,roll,view,false,reading&&!library,s.dice||lastFace,age)
  const cue=$('deckCue')
@@ -535,6 +535,14 @@ if(!network&&location.search.includes('render')){
  window.renderIntro=(age,delta=0)=>{
   rotateBoard(delta)
   return frame(age,s.position,null,0,true,false,null,age)
+ }
+ window.renderRoll=(age,a,b,angle=0)=>{
+  rotateBoard(angle)
+  roll={age,dice:[a,b],n:a+b,revealed:age>=R.timing.land}
+  show()
+  const stats=frame(age,0,roll,0,true)
+  roll=null
+  return stats
  }
  window.renderShot=(t,v=0)=>reading?frame(t,s.position,null,0,true,true,s.dice):frame(t,0,t>1?{age:t-1,n:5,dice:[2,3]}:null,v,true)
 }else requestAnimationFrame(tick)
