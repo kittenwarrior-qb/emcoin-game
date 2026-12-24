@@ -1,0 +1,7 @@
+const fs=require('node:fs')
+process.chdir(__dirname)
+require('esbuild').buildSync({entryPoints:['app.js'],bundle:true,minify:true,outfile:'game.js'})
+require('./pack.cjs')
+fs.copyFileSync('Themes.html','index.html')
+const build=require('./stars.cjs')
+build('stars').then(()=>build('study')).catch(e=>{console.error(e);process.exitCode=1})

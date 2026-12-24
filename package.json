@@ -1,0 +1,18 @@
+{
+  "name": "emcoin-game",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node --test rules.test.cjs",
+    "smoke": "node smoke.cjs"
+  },
+  "dependencies": {
+    "three": "0.185.1",
+    "ws": "8.21.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "sharp": "0.35.5",
+    "playwright": "1.59.1"
+  }
+}

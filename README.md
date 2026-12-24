@@ -1,0 +1,43 @@
+# emcoin-game
+
+Prototype EmCoin 3D cho nhóm chơi trên một máy, ưu tiên màn hình ngang. Mở index.html để chọn Góc Học Tập, Góc Nhỏ Ánh Sao hoặc Đảo Trao Gửi. Mỗi tệp GocHocTap.html, AnhSao.html và EmCoin.html cũng mở trực tiếp được khi ngoại tuyến.
+
+![Hai xúc xắc trong Góc Học Tập](study.png)
+
+## Thử một ván
+
+Chọn Menu → Phòng mẫu để đổi số người. Bấm Bắt đầu, ghi nhật ký nếu muốn rồi xem vai. Chạm một trong hai viên hoặc bấm Tung 2 xúc xắc. Kéo để xoay, dùng hai ngón hoặc con lăn để thu phóng. Chạm một bộ thẻ để xem nội dung. Menu → Xem cảnh cho phép thử riêng một ô hoặc xem điều kiện thắng trong ván mẫu mới.
+
+## Luật dùng để thử nghiệm
+
+Đối chiếu Rulebook trang in 1–6, bản đồ 30 ô và quy ước print/v3 của server (game-protocol-v3, mục 6). Đây là biến thể hai xúc xắc của prototype.
+
+- Hai viên sáu mặt gieo độc lập. Cộng hai mặt trên, đi 2–12 ô theo chiều kim đồng hồ, không thưởng lượt khi ra đôi. Trang 3 minh họa hai viên nhưng không nêu công thức cộng. Server tham chiếu vẫn dùng một viên. Không nối trực tiếp hai phiên bản này.
+- 5–6 người dùng 16 thẻ cảm xúc. 7–10 người dùng 32 thẻ theo quyết định của dự án cho nhóm 7. Bản in ghi 8–10 cho chế độ đầy đủ và 5–8 ở phần chuẩn bị.
+- Mỗi người nhận 1 EmCoin, EmHealth bắt đầu ở 0. Một quân chung đi tiếp từ vị trí trước đó. Người sau chủ phòng tung đầu tiên. Vai được chia ngẫu nhiên, công khai.
+- Người tung rút Tình huống và có thể chọn nhiều cảm xúc. EMPASS cho phép bỏ chia sẻ. Kết Nối phản hồi trước, Gợi Mở đọc Phản tư, các bạn còn lại có thể động viên. Không yêu cầu nhập câu chuyện hay câu trả lời riêng tư. Mỗi người có thể góp một xu mỗi lượt.
+- Khởi Hành cộng một xu khi dừng. Bão trừ tối đa một xu chung và có người tạm im lặng. Ô Thường chia lại vai. Ngủ Quên chuyển nhiệm vụ cho Quản Trò trong ba lượt tính cả lượt hiện tại.
+- May Mắn, Ôm Ấp và Nghỉ Chân bỏ lượt kể. May Mắn cộng một xu và cho phép Chữa Lành nếu có vai. Ôm Ấp rút Bí kíp tự ôm cho một bạn hoặc cả nhóm. Nghỉ Chân góp bắt buộc nếu còn xu, tính vào hạn mức của lượt.
+- Không tự thắng ở ô 15. Cần EmHealth đạt ít nhất 3 × số người và mọi ví cá nhân rỗng. Nhóm gửi quân chung và kết thúc sau nhật ký cuối.
+
+## Phạm vi
+
+Người điều phối thao tác thay các ghế. Trình duyệt không xác thực danh tính hoặc kiểm tra nội dung trao đổi bằng lời. Nhật ký nằm trong bộ nhớ của trang dùng chung, không có khóa riêng theo người. Dùng nhật ký giấy nếu cần riêng tư. Khi có nhiều người giữ cùng vai, prototype chọn người hợp lệ đầu tiên. Bộ đếm giờ chuyển bước là tùy chọn thiết kế của bản thử. Một số bước bắt buộc như chọn người bị im lặng chờ người điều phối.
+
+room.cjs là relay thử nghiệm chat và đồng hồ cho mạng tin cậy, không đồng bộ trạng thái ván. Chạy node room.cjs rồi mở http://127.0.0.1:4186/?room=beach01 để thử trên hai tab. Chưa kiểm thử hiệu năng trên Android thật.
+
+## Sửa và kiểm tra
+
+Dùng Node.js 22.17 trở lên và npm. Không cần Node.js để mở các HTML đã đóng gói.
+
+    npm ci
+    npm run build
+    npm test
+    npx playwright install chromium
+    npm run smoke
+
+Có thể đặt CHROME_PATH tới Chromium sẵn có. Smoke test tạo lại ảnh chụp và ảnh xem trước. Chỉnh Themes.html cho màn chọn, template.html cho CSS, app.js cho giao diện, rules.js cho luật, world.js cho bàn và chuyển động, stars.cjs cho bảng màu. Sửa shore.js, starlight.js, study.js hoặc classroom.js cho cảnh tương ứng. Sau đó build lại.
+
+Kiểm thử luật bao gồm 36 cặp xúc xắc × 30 ô, tám nhánh theo số người, giới hạn góp, bảo toàn xu, rút hết bộ, vòng chơi và kết thúc. Smoke test kiểm tra ba theme trong Chromium, một lượt 6 + 6, nhật ký, góp xu, đổi lượt và cảnh thắng mô phỏng. Đây là kiểm thử prototype, chưa phải chứng nhận toàn bộ luật hoặc thử nghiệm với trẻ em.
+
+Tài nguyên thẻ từ bộ in EmCoin. Three.js dùng giấy phép MIT và Quicksand dùng SIL OFL 1.1. Giấy phép được nhúng trong các HTML của game.

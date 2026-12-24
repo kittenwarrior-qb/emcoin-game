@@ -1,0 +1,582 @@
+import {shore,shoreZ} from './shore.js'
+import {felt,woodgrain,tile} from './textures.js'
+import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+const pi=Math.PI,scene=new T.Scene(),camera=new T.PerspectiveCamera(25,1,.1,80)
+const distance=22
+export const lite=/Android/i.test(navigator.userAgent)||navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4||location.search.includes('lite')
+document.body.classList.toggle('lite',lite)
+const renderer=new T.WebGLRenderer({alpha:true,antialias:!lite,powerPreference:lite?'low-power':'default',canvas:document.querySelector('canvas')})
+const R=window.EmCoinRules
+const beach=shore(scene,lite)
+function group(parent=scene,x=0,y=0,z=0){
+ const o=new T.Group();parent.add(o);o.position.set(x,y,z);return o
+}
+const base=group(),die=group(),pawn=group(),white='#fffdf3',gold='#ffcf78',wood='#d59151'
+const geometry=new Map(),material=new Map()
+function mesh(p,g,c,x,y,z){
+ if(!material.has(c))material.set(c,new T.MeshLambertMaterial({color:c}))
+ const m=new T.Mesh(g,c.isMaterial?c:material.get(c));m.position.set(x,y,z);p.add(m);return m
+}
+function shape(key,create){if(!geometry.has(key))geometry.set(key,create());return geometry.get(key)}
+function box(p,c,x,y,z,w,h,d,r=0){
+ return mesh(p,shape([w,h,d,r].join(),()=>r?new RoundedBoxGeometry(w,h,d,1,r):new T.BoxGeometry(w,h,d)),c,x,y,z)
+}
+function tube(p,c,x,y,z,r,h,b=r,n=16){
+ return mesh(p,shape('c'+[r,h,b,n],()=>new T.CylinderGeometry(r,b,h,n)),c,x,y,z)
+}
+function rock(p,c,x,y,z,r,h=r,d=r){
+ const m=mesh(p,shape('rock',()=>new T.DodecahedronGeometry()),c,x,y,z);m.scale.set(r,h,d);return m
+}
+// Batch rigid pieces in local coordinates, keeping textured surfaces independent.
+function bake(parent){
+ parent.updateWorldMatrix(true,true)
+ const inv=parent.matrixWorld.clone().invert(),parts=[],remove=[]
+ parent.traverse(m=>{
+  if(!m.isMesh||m.material.map||m.material.transparent)return
+  const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()
+  g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,m.matrixWorld))
+  g.deleteAttribute('uv')
+  const a=new Float32Array(g.attributes.position.count*3)
+  for(let i=0;i<a.length;i+=3)m.material.color.toArray(a,i)
+  g.setAttribute('color',new T.BufferAttribute(a,3));parts.push(g);remove.push(m)
+ })
+ remove.forEach(m=>m.removeFromParent())
+ parent.add(new T.Mesh(mergeGeometries(parts),new T.MeshLambertMaterial({vertexColors:true})))
+}
+function paint(p,x,y,z,w,d,f,size=256,height=size){
+ const a=document.createElement('canvas');a.width=size;a.height=height
+ const ctx=a.getContext('2d');ctx.scale(size/256,height/256);f(ctx)
+ const map=new T.CanvasTexture(a);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ const m=mesh(p,new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}),x,y,z)
+ m.rotation.x=-pi/2;return m
+}
+const shadows=[]
+function shadow(p,x,y,z,w,d){
+ const m=paint(p,x,y,z,w,d,c=>{let g=c.createRadialGradient(128,128,2,128,128,128);g.addColorStop(0,'#326699a0');g.addColorStop(.6,'#3787a743');g.addColorStop(1,'#10224400');c.fillStyle=g;c.fillRect(0,0,256,256)},64)
+ if(p!==scene)shadows.push(m);return m
+}
+function batchPrints(items,cols,rows,size){
+ const atlas=document.createElement('canvas')
+ atlas.width=cols*size;atlas.height=rows*size
+ const ctx=atlas.getContext('2d')
+ base.updateMatrixWorld()
+ const pieces=items.map((m,i)=>{
+  const x=i%cols,y=Math.floor(i/cols)
+  ctx.drawImage(m.material.map.image,x*size,y*size,size,size)
+  const g=m.geometry.applyMatrix4(m.matrixWorld),uv=g.attributes.uv
+  for(let j=0;j<uv.count;j++)uv.setXY(j,(x+uv.getX(j))/cols,(rows-1-y+uv.getY(j))/rows)
+  m.removeFromParent()
+  return g
+ })
+ const map=new T.CanvasTexture(atlas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ const batch=new T.Mesh(mergeGeometries(pieces),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}))
+ scene.add(batch)
+ return batch
+}
+scene.add(new T.HemisphereLight(0xfffffc,0xafdfff,2.14))
+const sun=new T.DirectionalLight(0xfff3dd,1.88);sun.position.set(-6,12,4);scene.add(sun)
+// Rounded slabs use independent corner and bevel radii.
+function slab(y,w,h,d,r,color){
+ const b=Math.min(.056,h*.36),x=w/2-b,z=d/2-b
+ const s=new T.Shape()
+ s.moveTo(-x+r,-z)
+ s.lineTo(x-r,-z);s.quadraticCurveTo(x,-z,x,-z+r)
+ s.lineTo(x,z-r);s.quadraticCurveTo(x,z,x-r,z)
+ s.lineTo(-x+r,z);s.quadraticCurveTo(-x,z,-x,z-r)
+ s.lineTo(-x,-z+r);s.quadraticCurveTo(-x,-z,-x+r,-z)
+ const g=new T.ExtrudeGeometry(s,{depth:h-2*b,bevelSize:b,bevelThickness:b,bevelSegments:2,curveSegments:8})
+ mesh(base,g,color,0,y-h+b,0).rotation.x=-pi/2
+}
+slab(-.48,12.98,.33,9.12,1.16,'#328998')
+slab(-.42,13.14,.095,9.28,1.2,'#ffd481')
+slab(-.15,13.21,.3,9.35,1.22,'#d48845')
+slab(-.035,13.22,.15,9.36,1.22,'#ffda92')
+slab(0,12.96,.09,9.1,1.1,'#f0b76e')
+slab(.044,12.68,.082,8.86,1.04,'#fff4d6')
+slab(.079,9.54,.061,5.8,.78,'#efba6e')
+slab(.114,9.44,.06,5.7,.73,'#42b2b6')
+paint(base,0,.004,0,12.85,9,woodgrain,512)
+paint(base,0,.12,0,9.36,5.62,felt,1024,616)
+const stones=group(),decks=[]
+const labels=[],positions=[],colors={normal:'#68d7ed',storm:'#aba0fa',hug:'#ff95aa',lucky:'#ffc15b',rest:'#b9e872',random:'#8296eb',finish:'#ff8279',start:'#ff9660'}
+for(let i=0;i<30;i++){
+ let x,z
+ if(i<=9){x=5.53-i*11.06/9;z=3.64}
+ else if(i<=15){x=-5.53;z=3.64-(i-9)*7.28/6}
+ else if(i<=24){x=-5.53+(i-15)*11.06/9;z=-3.64}
+ else{x=5.53;z=-3.64+(i-24)*7.28/6}
+
+ const corner=i%15===0||i%15===9
+ if(corner){x*=.976;z*=.958}
+ else if(Math.abs(z)===3.64){x*=.972;z+=Math.sign(z)*.055}
+ else{z*=.963;x+=Math.sign(x)*.04}
+ positions.push([x,z])
+ const k=R.TILES[i],r=corner?.585:.532
+ const sides=lite?24:40
+ tube(stones,'#b89362',x,.079,z,r+.012,.07,r+.04,sides)
+ tube(stones,'#fffdf6',x,.151,z,r,.092,r+.01,sides)
+ tube(stones,colors[k],x,.21,z,r-.038,.045,r-.018,sides)
+ labels.push(paint(base,x,.236,z,2*r-.072,2*r-.072,c=>tile(c,k,i,colors[k]),lite?128:256))
+}
+bake(stones)
+const symbols=batchPrints(labels,6,5,lite?128:256)
+// One atlas for all upright number badges so camera pitch never flattens the digits.
+const numbers=positions.map(([x,z],i)=>{
+ const side=(i>9&&i<15)||i>24||i===0
+ const badge=paint(base,x-(side?Math.sign(x)*.39:0),.365,z-(side?-.07:.15),.455,.323,c=>{
+  c.fillStyle='#fffdf4';c.beginPath();c.roundRect(4,10,248,236,109);c.fill()
+  c.lineWidth=9;c.strokeStyle='#327585';c.stroke()
+  c.fillStyle='#174c62';c.textAlign='center';c.font='900 176px "Trebuchet MS",Arial'
+  c.fillText(i,128,190,207)
+ },128)
+ badge.rotation.x=-.54
+ return badge
+})
+const badges=batchPrints(numbers,6,5,128)
+badges.renderOrder=2
+// One contiguous vertex range per tile in each of the three shared meshes.
+const batches=[stones.children[0],symbols,badges].map(m=>{
+ m.geometry.computeBoundingSphere()
+ m.geometry.boundingSphere.radius+=1
+ const attr=m.geometry.attributes.position
+ return {attr,rest:attr.array.slice(),stride:attr.count/positions.length}
+})
+function emotionCover(c){
+ const wash=c.createLinearGradient(0,0,0,256)
+ wash.addColorStop(0,'#70c6e0');wash.addColorStop(.65,'#ffc2be');wash.addColorStop(1,'#ffe692')
+ c.beginPath();c.roundRect(0,0,256,256,12);c.clip()
+ c.fillStyle=wash;c.fillRect(0,0,256,256)
+ function circle(x,y,r,color){
+  c.beginPath();c.arc(x,y,r,0,2*pi);c.fillStyle=color;c.fill()
+ }
+ for(const [x,y,r] of [[26,94,32],[212,70,13],[200,213,44],[41,198,9]]){
+  circle(x,y,r,'#ffffff3d');circle(x-r*.4,y-r*.44,r*.18,'#ffffffaa')
+ }
+ c.textAlign='center';c.font='900 35px Arial';c.fillStyle='#3084a0'
+ c.fillText('CẢM XÚC',128,49);c.fillStyle='white';c.fillText('CẢM XÚC',128,46)
+ circle(128,132,59,'#fff9da');circle(128,132,52,'#ffca54')
+ for(const x of [110,146])circle(x,122,6,'#603949')
+ for(const x of [96,160])circle(x,137,7,'#fd9178')
+ c.strokeStyle='#603949';c.lineWidth=6;c.lineCap='round'
+ c.beginPath();c.arc(128,133,19,.18*pi,.82*pi);c.stroke()
+}
+const deckShadows=[]
+for(const [type,x] of [['sit',-3.56],['emo',-1.8],['ref',1.8],['care',3.56]]){
+ const sign=Math.sign(x),outer=Math.abs(x)>3
+ const deck=group(scene,x,.13,outer?-.12:.18)
+ deck.rotation.y=sign*(outer?-.095:.028)
+ const shade=shadow(scene,x+.06,.131,deck.position.z+.05,2.79,3.85)
+ shade.updateMatrixWorld();deckShadows.push(shade)
+ for(let i=0;i<3;i++){
+  const layer=group(deck,0,.051+i*.092,0)
+  layer.rotation.y=(i-2)*.036*sign
+  box(layer,i%2?'#aed7da':white,0,0,0,1.48,.105,2.26,.05)
+ }
+ const src='./print-assets/'+type+'01_back.webp'
+ const top=paint(deck,0,.292,0,1.42,2.2,type==='emo'?emotionCover:c=>c.clearRect(0,0,256,256),256,396)
+ bake(deck)
+ decks.push({type,deck,top})
+ if(type==='emo')continue
+ const img=new Image()
+ img.onload=()=>{
+  const map=top.material.map,ctx=map.image.getContext('2d')
+  ctx.beginPath();ctx.roundRect(0,0,256,256,12);ctx.clip()
+  ctx.drawImage(img,0,0,256,256);map.needsUpdate=true
+  window.dispatchEvent(new Event('deckready'))
+ }
+ img.src=window.printCards?.[src]||src
+}
+const deckShade=batchPrints(deckShadows,2,2,64)
+shadow(base,0,-.98,0,21,15)
+batchPrints(shadows,4,4,64)
+bake(base)
+const pivot=group(die)
+// Pearl shell with a cool reflected edge along its underside.
+const shell=new RoundedBoxGeometry(1.81,1.81,1.81,3,.34)
+const tint=[],pearl=new T.Color('#fff4d6'),mint=new T.Color('#69d9d1')
+for(let i=0;i<shell.attributes.position.count;i++){
+ const y=shell.attributes.position.getY(i)
+ tint.push(...pearl.clone().lerp(mint,.82*(1-T.MathUtils.smoothstep(y,-.94,.24))).toArray())
+}
+shell.setAttribute('color',new T.Float32BufferAttribute(tint,3))
+const angles=[[0,0],[-pi/2,0],[0,pi/2],[0,-pi/2],[pi/2,0],[0,pi]]
+angles.forEach(([a,b],i)=>{
+ const side=group(pivot);side.rotation.set(a,b,0)
+ const dots=[[0],[-4,4],[-4,0,4],[-4,-2,2,4],[-4,-2,0,2,4],[-4,-2,-1,1,2,4]][i]
+ for(let v of dots){
+  const x=(v-Math.round(v/3)*3)*.435,y=Math.round(v/3)*.435,r=i?.133:.18
+  tube(side,'#fff9dc',x,y,.906,r+.028,.012,undefined,16).rotation.x=pi/2
+  const m=tube(side,i===0?'#ff795e':'#117c99',x,y,.915,r,.014,r+.012,16)
+  m.rotation.x=pi/2
+ }
+})
+bake(pivot)
+mesh(pivot,shell,new T.MeshPhongMaterial({vertexColors:true,specular:0xa7ffe9,shininess:42,emissive:0x243537}),0,0,0)
+const contact=shadow(scene,.12,.135,0,3.6,3)
+// Both dice share the same shell, pips and shadow texture.
+const other=die.clone(),otherShadow=contact.clone()
+otherShadow.material=contact.material.clone()
+scene.add(other,otherShadow)
+const dice=[{cube:die,body:pivot,shadow:contact},{cube:other,body:other.children[0],shadow:otherShadow}]
+const token=group(pawn)
+tube(token,'#e67926',0,.1,0,.45,.19,.52,32)
+tube(token,gold,0,.21,0,.46,.08,.48,32)
+const coin=group(token,0,.75,0);coin.rotation.x=-.43
+tube(coin,gold,0,0,0,.55,.24,.55,32).rotation.x=pi/2
+tube(coin,'#f5931a',0,0,.12,.44,.03,.44,32).rotation.x=pi/2
+for(let i of [-1,1])rock(coin,'#7bd944',i*.19,.62,0,.27,.125,.12).rotation.z=i*.57
+bake(token)
+paint(coin,0,0,.15,.82,.82,c=>{c.fillStyle=white;c.font='bold 200px Georgia';c.textAlign='center';c.fillText('♥',128,197)}).rotation.x=0
+const aura=mesh(pawn,new T.TorusGeometry(.62,.048,8,40),new T.MeshBasicMaterial({color:'#fff59d'}),0,.03,0);aura.rotation.x=pi/2
+const tableRoot=group()
+for(const obj of [...scene.children]){
+ if(obj!==tableRoot&&obj!==beach.landscape&&!obj.isLight)tableRoot.add(obj)
+}
+let tablePress=-Infinity
+let guide
+export function enableGuide(){
+ if(!guide)guide=createGuide()
+ guide.root.visible=!guide.root.visible
+ return guide.root.visible
+}
+export function guideAction(kind,value){
+ if(!guide?.root.visible)return
+ if(kind==='mood')guide.mood=value
+ if(kind==='talk')guide.talk=performance.now()+1700
+ if(kind==='motion')guide.motion=value
+}
+function createGuide(){
+ const root=group(),body=group(root),head=group(body,0,.67,0)
+ root.visible=false;root.position.set(-1.85,.14,-.42)
+ const state={root,body,head,mood:'happy',motion:'float',talk:0,feet:[],hands:[]}
+ const bean=mesh(head,new T.SphereGeometry(.57,20,14),'#59debd',0,0,0)
+ bean.scale.z=.81
+ for(const sign of [-1,1]){
+  rock(head,sign>0?'#a6db47':'#58c668',sign*.15,.59,0,.25,.107,.115).rotation.z=sign*.55
+  const foot=group(body,sign*.21,.15,0),hand=group(body,sign*.49,.58,0)
+  rock(foot,gold,0,-.01,.05,.16,.115,.21)
+  rock(hand,white,sign*.12,-.06,.03,.126,.155,.145)
+  bake(foot);bake(hand);state.feet.push(foot);state.hands.push(hand)
+ }
+ bake(head)
+ const face=paint(head,0,0,.475,.89,.75,()=>{},128)
+ face.rotation.x=0
+ state.map=face.material.map
+ state.shadow=shadow(root,0,.003,0,1.8,1.45)
+ return state
+}
+// Signed distance to the rounded board edge, with a short hop down to the sand.
+function edgeDistance(x,z){
+ const a=Math.abs(x)-5.4,b=Math.abs(z)-3.47
+ return Math.hypot(Math.max(0,a),Math.max(0,b))+Math.min(0,Math.max(a,b))-1.2
+}
+const projected=new T.Vector3()
+function placeGuide(g,x,z){
+ const px=x,pz=z
+ // Keep the head within reach when the camera turns or the viewport changes.
+ for(let i=0;i<3;i++){
+  x=T.MathUtils.clamp(x,beach.backdrop?-11.4:-12,beach.backdrop?11.4:12)
+  z=T.MathUtils.clamp(z,shoreZ(x)+.38,8)
+  const edge=edgeDistance(x,z),step=T.MathUtils.smoothstep(edge,0,.76)
+  const y=.14-1.18*step+.26*Math.sin(pi*step)
+  g.root.position.set(x,y,z)
+  projected.set(x,y+1,z).project(camera)
+  const dx=projected.x-T.MathUtils.clamp(projected.x,-.92,.92)
+  const dy=projected.y-T.MathUtils.clamp(projected.y,-.59,.70)
+  if(i===2||Math.abs(dx)+Math.abs(dy)<.001)break
+  const offset=dx*distance/camera.projectionMatrix.elements[0]
+  const depth=dy*distance/(.53*camera.projectionMatrix.elements[5])
+  x+=-Math.cos(yaw)*offset+Math.sin(yaw)*depth
+  z+=Math.sin(yaw)*offset+Math.cos(yaw)*depth
+ }
+ return Math.abs(px-x)+Math.abs(pz-z)>.001
+}
+function animateGuide(t,focus){
+ const g=guide,walk=g.motion==='walk',floating=g.motion==='float',talk=performance.now()<g.talk
+ const pos=g.root.position
+ if(!g.drag&&focus<.1){
+  const dir=g.direction||1
+  const dx=walk?dir*Math.min(.06,t-(g.last||t))*1.7:0
+  const oldX=pos.x
+  if(placeGuide(g,pos.x+dx,pos.z)&&walk&&(pos.x-oldX)*dir<Math.abs(dx)*.5)g.direction=-dir
+ }
+ g.last=t
+ const beat=Math.sin(t*9)
+ const behind=pos.x*Math.sin(yaw)+pos.z*Math.cos(yaw)<0
+ const clearance=behind?Math.max(0,1.14-edgeDistance(pos.x,pos.z)*.56):0
+ let lift=pos.y<0?Math.min(-pos.y+.14,clearance):0
+ if(!floating&&pos.y>=.13){
+  for(const {deck} of decks){
+   const d=Math.max(Math.abs(pos.x-deck.position.x)-.85,Math.abs(pos.z-deck.position.z)-1.28)
+   lift=Math.max(lift,.31*(1-T.MathUtils.smoothstep(d,-.1,.32)))
+  }
+  const d=Math.min(...dice.map(({cube})=>Math.hypot(pos.x-cube.position.x,pos.z-cube.position.z)))
+  lift=Math.max(lift,.94*(1-T.MathUtils.smoothstep(d,.64,1.19)))
+ }
+ g.body.position.y=(floating?.45+.14*Math.sin(t*3):walk?.075*Math.abs(beat):.015*Math.sin(t*3))+lift+focus*(.14-pos.y-lift)
+ const hop=Math.min(1,(performance.now()-(g.press??-Infinity))/560)
+ g.body.position.y+=.56*4*hop*(1-hop)
+ g.body.scale.y=1-.18*Math.sin(hop*pi*4)*(1-hop)
+ g.body.position.x=focus*(-6.3*Math.cos(yaw)+1.2*Math.sin(yaw)-pos.x)
+ g.body.position.z=focus*(6.3*Math.sin(yaw)+1.2*Math.cos(yaw)-pos.z)
+ g.shadow.position.y=(pos.y<.12?-1.035:.142)-pos.y
+ g.shadow.visible=focus<.1
+ g.shadow.material.opacity=floating?.48:.83
+ g.head.rotation.x=-.48
+ g.head.rotation.z=.07*Math.sin(t*3)
+  g.body.rotation.y=yaw+(walk?(g.direction||1)*.39:.12*Math.sin(t*2))
+ for(let i=0;i<2;i++){
+  g.feet[i].position.z=walk?(i?1:-1)*beat*.2:0
+  g.hands[i].rotation.z=(i?1:-1)*(talk?1+.42*beat:walk?.45*beat:.14*Math.sin(t*3))
+ }
+ const blink=t%3.4<.12,open=talk&&Math.sin(t*22)>0,key=g.mood+blink+open
+ if(key===g.key)return
+ g.key=key
+ const c=g.map.image.getContext('2d')
+ c.clearRect(0,0,256,256)
+ function dot(x,y,w,h,color){
+  c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fillStyle=color;c.fill()
+ }
+ const ink='#17455e'
+ dot(128,128,126,117,'#fffae6')
+ for(const x of [78,178]){
+  dot(x,115,11,blink?3:20,ink)
+  dot(x+(x<128?-20:20),156,17,9,'#ffa69b')
+  if(g.mood==='angry'){
+   c.strokeStyle=ink;c.lineWidth=9;c.beginPath();c.moveTo(x-17,x<128?65:84);c.lineTo(x+17,x<128?84:65);c.stroke()
+  }
+ }
+ if(open||g.mood==='wow')dot(128,169,15,19,ink)
+ else{
+  c.lineWidth=9;c.lineCap='round';c.strokeStyle=ink;c.beginPath()
+  c.moveTo(106,167);c.quadraticCurveTo(128,g.mood==='happy'?201:139,150,167);c.stroke()
+ }
+ g.map.needsUpdate=true
+}
+const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),-1.24),hit=new T.Vector3()
+const canvas=renderer.domElement
+let tap=null,gesture=null
+function aim(e){
+ ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},camera)
+}
+canvas.addEventListener('pointerdown',e=>{
+ if(!guide?.root.visible||!e.isPrimary||e.button!==0)return
+ aim(e)
+ if(!ray.intersectObject(guide.body,true).length){tap=null;return}
+ gesture={id:e.pointerId,x:e.clientX,y:e.clientY,start:performance.now()}
+ canvas.setPointerCapture(e.pointerId)
+})
+canvas.addEventListener('pointermove',e=>{
+ if(gesture?.id!==e.pointerId)return
+ if(guide.drag==null){
+  if(Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)<8)return
+  tap=null;guide.drag=e.pointerId
+  gesture.motion=guide.motion;guide.motion='float'
+  document.getElementById('guideTools').hidden=true
+ }
+ aim(e)
+ ground.constant=-1.24
+ if(ray.ray.intersectPlane(ground,hit)){
+  // The lower surface is farther along the same pointer ray.
+  const amount=T.MathUtils.smoothstep(edgeDistance(hit.x,hit.z),.05,1.3)
+  ground.constant+=amount*1.18
+  ray.ray.intersectPlane(ground,hit)
+  placeGuide(guide,hit.x,hit.z)
+ }
+})
+canvas.addEventListener('pointerup',e=>{
+ if(gesture?.id!==e.pointerId)return
+ const now=performance.now()
+ if(guide.drag==null&&now-gesture.start<420&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)<8){
+  if(!reduced.matches)guide.press=now
+  if(tap&&now-tap.at<=400&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<32){
+   tap=null;canvas.dispatchEvent(new Event('guideoptions'))
+  }else tap={at:now,x:e.clientX,y:e.clientY}
+ }else tap=null
+ if(gesture.motion)guide.motion=gesture.motion
+ gesture=null;guide.drag=null;guide.released=now
+})
+canvas.addEventListener('lostpointercapture',e=>{
+ if(gesture?.id===e.pointerId){
+  if(gesture.motion)guide.motion=gesture.motion
+  gesture=tap=null;guide.drag=null;guide.released=performance.now()
+ }
+})
+export function touchedGuide(){return guide?.drag!=null||performance.now()-guide?.released<250}
+function resize(){
+ const w=innerWidth,h=innerHeight,k=Math.max(9.45,17.6*h/w)
+ renderer.setPixelRatio(lite?Math.min(devicePixelRatio,1.25,960/w,Math.sqrt(480000/(w*h))):Math.min(devicePixelRatio,1.6,1920/w))
+ renderer.setSize(w,h,false)
+ camera.aspect=w/h
+ camera.fov=T.MathUtils.radToDeg(2*Math.atan(k/(2*distance)))
+ camera.updateProjectionMatrix()
+}
+resize();addEventListener('resize',resize)
+let shot=0,focus=0,prev=0
+const hops=new Map(),reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let spin=-Infinity,occupied=0,yaw=0,lastYaw=0,entering=false
+export function toggleNumbers(){return badges.visible=!badges.visible}
+let tilt=0,magnification=beach.backdrop?.84:1
+export function rotateBoard(delta,vertical=0,ratio=1){
+ yaw+=delta
+ tilt=T.MathUtils.clamp(tilt+vertical,-5,5)
+ magnification=T.MathUtils.clamp(magnification*ratio,beach.backdrop?.49:.89,1.085)
+}
+export function idleMotion(){return !reduced.matches}
+export function busy(){return hops.size||beach.busy()||performance.now()-Math.max(spin,tablePress)<840}
+export function deckOrigin(type){
+ const d=decks.find(d=>d.type===type)
+ const p=d.top.getWorldPosition(new T.Vector3())
+ const width=1.42*innerHeight*camera.projectionMatrix.elements[5]/(-2*p.clone().applyMatrix4(camera.matrixWorldInverse).z)
+ const v=p.project(camera)
+ return {type,x:(1+v.x)*innerWidth/2,y:(1-v.y)*innerHeight/2,width,cover:d.top.material.map.image,angle:Math.atan2(Math.sin(d.deck.rotation.y-yaw),Math.cos(d.deck.rotation.y-yaw))}
+}
+export function boardHit(e,press=false){
+ aim(e)
+ const now=performance.now()
+ if(guide?.root.visible&&ray.intersectObject(guide.body,true).length)return 'guide'
+ if(ray.intersectObject(token,true).length){
+  if(press&&!reduced.matches){spin=now;hops.set(occupied,now)}
+  return 'coin'
+ }
+ if(dice.some(d=>ray.intersectObject(d.body,true).length))return 'die'
+ for(const d of decks)if(ray.intersectObject(d.deck,true).length){
+  if(press&&!reduced.matches)d.time=now
+  return press?deckOrigin(d.type):d.type
+ }
+ const badge=badges.visible&&ray.intersectObject(badges)[0]
+ const hit=badge||ray.intersectObject(stones.children[0])[0]
+ if(hit){
+  const i=Math.floor(hit.faceIndex/(badge?2:batches[0].stride/3))
+  if(press&&!reduced.matches){
+   hops.set(i,now)
+   if(i===occupied)spin=now
+  }
+  return i
+ }
+ if(ray.intersectObject(base,true).length){
+  if(press&&!reduced.matches)tablePress=now
+  return 'table'
+ }
+ const prop=beach.pick(ray,press&&!reduced.matches)
+ if(prop)return 'prop:'+prop
+}
+function pop(age,delay){
+ const u=T.MathUtils.clamp((age-delay)/.46,0,1)
+ return 1+(u-1)**2*(2.48*(u-1)+1.48)
+}
+function animateTable(age,angle,t){
+ const now=performance.now()
+ const intro=age<2.25,refresh=intro||entering
+ const c=Math.cos(angle),s=Math.sin(angle)
+ for(let i=0;i<positions.length;i++){
+  const time=hops.get(i)
+  if(!refresh&&time==null&&angle===lastYaw)continue
+  const u=time==null?1:Math.min(1,(now-time)/740),[x,z]=positions[i]
+  const flight=T.MathUtils.clamp((u-.15)/.55,0,1)
+  const jump=4*flight*(1-flight)
+  const squeeze=u<.15?Math.sin(pi*u/.15):u<.7?-.85*Math.sin(pi*flight):u<.84?.79*Math.sin(pi*(u-.7)/.14):-.26*Math.sin(pi*(u-.84)/.16)
+  const scale=pop(age,.18+i*.035)
+  const w=scale*(1+squeeze*.19),h=scale*(1-squeeze*.78)
+  for(const {attr,rest,stride} of batches){
+   const face=attr===badges.geometry.attributes.position
+   if(!face&&!refresh&&time==null)continue
+   const start=i*stride*3,end=start+stride*3
+   for(let j=start;j<end;j+=3){
+    const dx=rest[j]-x,dz=rest[j+2]-z
+    attr.array[j]=x+(face?dx*c+dz*s:dx)*w
+    attr.array[j+1]=.044+(rest[j+1]-.044)*h+jump*.69+Math.max(0,scale-1)*1.4
+    attr.array[j+2]=z+(face?dz*c-dx*s:dz)*w
+   }
+   if(!refresh&&!face)attr.addUpdateRange(start,end-start)
+   attr.needsUpdate=true
+  }
+  if(u===1)hops.delete(i)
+ }
+ lastYaw=angle;entering=intro
+ deckShade.material.opacity=.45*T.MathUtils.smoothstep(age,1.09,1.69)
+ for(const d of decks)if(refresh||d.time!=null||!reduced.matches){
+  const u=d.time==null?1:Math.min(1,(now-d.time)/420),v=Math.sin(pi*2*u)*(1-u)
+  const k=pop(age,{sit:1.09,emo:1.21,ref:1.33,care:1.45}[d.type])
+  d.deck.scale.set(1+.09*v,1-.48*v,1+.09*v).multiplyScalar(k)
+  const float=reduced.matches?0:.016*(1+Math.sin(t*1.8+d.deck.position.x))
+  d.deck.position.y=.13+Math.sin(pi*Math.min(1,k))*.39+float+.29*Math.sin(pi*u)
+  
+  d.deck.rotation.z=.09*v
+  if(u===1)d.time=null
+ }
+}
+export function frame(t,pos,roll,view,instant=false,reading=false,result=null,age=Infinity){
+ occupied=pos
+ const pulse=Math.min(1,(performance.now()-tablePress)/650)
+ tableRoot.position.y=.27*Math.sin(pi*pulse)
+ tableRoot.scale.y=1-.105*Math.sin(4*pi*pulse)*(1-pulse)
+ animateTable(age,yaw,t)
+ let [x,z]=positions[pos],jump=0,f=0
+ if(roll){
+  f=Math.min(1,roll.age/1.24)
+  const step=Math.min(roll.n,Math.max(0,(roll.age-1.28)/.29)),index=(pos+Math.floor(step))%30,u=step%1
+  ;[x,z]=positions[index].map((v,j)=>T.MathUtils.lerp(v,positions[(index+1)%30][j],u))
+  jump=Math.sin(u*pi)
+ }
+ pawn.position.set(x,.25,z);token.position.y=jump*.67+.031+.027*Math.sin(3*t)
+ token.scale.set(.78-.08*jump,.78+.18*jump,.78-.08*jump);token.rotation.y=.23*Math.sin(2*t)
+ const edge=T.MathUtils.smoothstep(Math.abs(x),4.8,5.39)
+ token.position.x=Math.sign(x)*edge*.2
+ token.position.z=edge*.13
+ token.scale.multiplyScalar(1-edge*.09)
+ pawn.scale.setScalar(pop(age,1.77))
+ token.rotation.y+=yaw
+ const twirl=Math.min(1,(performance.now()-spin)/830)
+ if(twirl<1&&!roll){
+  token.rotation.y+=2*pi*twirl*twirl*(3-2*twirl)
+  const a=T.MathUtils.clamp((twirl-.115)/.69,0,1)
+  token.position.y+=1.65*4*a*(1-a)+.17*Math.sin(pi*T.MathUtils.clamp((twirl-.805)/.195,0,1))
+  token.scale.y*=1-.32*Math.sin(4*pi*twirl)*(1-twirl)
+ }
+ aura.scale.setScalar(.88+.035*Math.sin(4*t))
+
+ for(let i=0;i<2;i++){
+ const {cube:die,body:pivot,shadow:contact}=dice[i],sign=i*2-1
+ const value=(roll?.dice||result||[2,5])[i]
+ if(roll)f=T.MathUtils.clamp((roll.age-i*.075)/1.16,0,1)
+ if(!roll&&result)f=1
+ // Match the six local face normals (+Z,+Y,+X,-X,-Y,-Z) to world up.
+ const faces=[[-pi/2,0],[0,0],[0,pi/2],[0,-pi/2],[0,pi],[pi/2,0]]
+ const end=faces[value-1],from=faces[(roll?.from?.[i]??[2,5][i])-1]
+ const clamp=x=>Math.max(0,Math.min(1,x))
+ const flight=clamp((f-.13)/.59),bounce=clamp((f-.72)/.23)
+ const height=7*flight*(1-flight)+1.05*bounce*(1-bounce)
+ const ease=T.MathUtils.smootherstep(f,.10,.75)
+ const squash=-.18*Math.sin(pi*clamp(f/.13))+.08*Math.sin(pi*flight)-.18*Math.sin(pi*clamp((f-.68)/.12))-.06*Math.sin(pi*clamp((f-.92)/.08))
+ die.rotation.set(0,sign*.31,.10*Math.sin(pi*bounce))
+ pivot.rotation.set(T.MathUtils.lerp(from[0],sign*pi*4+end[0],ease),pi*2*ease,T.MathUtils.lerp(from[1],end[1],ease))
+ die.scale.set(1-squash*.5,1+squash,1-squash*.5).multiplyScalar(.48)
+ die.position.set(sign*(.34+.16*Math.sin(pi*flight)),.125+height+.435*(1+squash),.34+sign*(.72+.23*Math.sin(pi*flight)))
+ if(!roll&&!reduced.matches)die.position.y+=.022*(1+Math.sin(t*2.15+i))
+ contact.position.x=die.position.x+.12;contact.position.z=die.position.z
+ contact.material.opacity=.74-height*.32;contact.scale.setScalar(.38+height*.2)
+ const dieSize=pop(age,1.52+i*.10)
+ die.scale.multiplyScalar(dieSize);contact.scale.multiplyScalar(dieSize)
+ die.position.y+=.95*Math.sin(pi*Math.min(1,dieSize))
+ }
+ const blend=instant?1:1-Math.exp(-Math.min(.12,t-prev)*10);prev=t
+ shot+=((reading?0:view)-shot)*blend
+ focus+=(Number(reading)-focus)*blend
+ const elevation=T.MathUtils.degToRad(32+shot*5+tilt)
+ const depth=4.68*Math.abs(Math.cos(yaw))+6.61*Math.abs(Math.sin(yaw))
+ const forest=T.MathUtils.smoothstep(-Math.cos(yaw),.35,1)
+ camera.zoom=magnification*(.9-.08*forest-Math.abs(shot)*.085+.07*focus)/(1+.092*(depth-4.68))
+ camera.position.setFromSphericalCoords(distance,pi/2-elevation,yaw+shot*.19)
+ beach.update(yaw+shot*.19,reduced.matches?0:t)
+ camera.lookAt(0,0,0)
+ camera.updateProjectionMatrix()
+ camera.projectionMatrix.elements[9]=-((beach.backdrop?.66:1.45)+focus*.18-1.23*forest)/(2*distance*Math.tan(T.MathUtils.degToRad(camera.fov/2)))
+ camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+ if(guide?.root.visible){camera.updateMatrixWorld();animateGuide(t,focus)}
+ beach.backdrop?.(renderer,camera)
+ renderer.render(scene,camera)
+ return renderer.info.render
+}
