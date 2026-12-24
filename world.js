@@ -1,4 +1,4 @@
-import {makeTotal} from './total.js'
+import {makeTotal,scoreSpace} from './total.js'
 import {shore,shoreZ} from './shore.js'
 import {felt,woodgrain,tile} from './textures.js'
 import * as T from 'three'
@@ -11,6 +11,11 @@ document.body.classList.toggle('lite',lite)
 const renderer=new T.WebGLRenderer({alpha:true,antialias:!lite,powerPreference:lite?'low-power':'default',canvas:document.querySelector('canvas')})
 const R=window.EmCoinRules
 const beach=shore(scene,lite)
+// Blend distant scenery into the sky when the score widens the framing.
+if(!beach.backdrop){
+ scene.background=new T.Color(beach.landscape.rotation.y?'#a6e7fa':'#f8d7ff')
+ scene.fog=new T.Fog(scene.background,30,53)
+}
 function group(parent=scene,x=0,y=0,z=0){
  const o=new T.Group();parent.add(o);o.position.set(x,y,z);return o
 }
@@ -576,9 +581,10 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
  camera.lookAt(0,0,0)
  camera.updateProjectionMatrix()
  camera.projectionMatrix.elements[9]=-((beach.backdrop?.66:1.45)+focus*.18-1.23*forest)/(2*distance*Math.tan(T.MathUtils.degToRad(camera.fov/2)))
+ const scoreEdge=scoreSpace(camera,roll,depth,elevation,distance,R.timing)
  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
  if(guide?.root.visible){camera.updateMatrixWorld();animateGuide(t,focus)}
- updateTotal(roll,camera,reduced.matches,R.timing)
+ updateTotal(roll,camera,reduced.matches,R.timing,scoreEdge)
  beach.backdrop?.(renderer,camera)
  renderer.render(scene,camera)
  return renderer.info.render

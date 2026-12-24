@@ -7,15 +7,16 @@ const url=require('url').pathToFileURL
  const p=await browser.newPage({viewport:{width:960,height:500}})
  const errors=[]
  p.on('pageerror',e=>errors.push(e))
- for(const [name,a,b,yaw] of [['GocHocTap',5,3,0],['AnhSao',6,6,.54],['EmCoin',4,3,-1.2]]){
-  await p.goto(url(require('path').resolve(name+'.html')).href+'?render&lite')
+ for(const [name,a,b,yaw] of [['GocHocTap',6,2,0],['AnhSao',6,6,.54],['EmCoin',4,3,-1.2]]){
+  await p.setViewportSize(name==='GocHocTap'?{width:1290,height:1089}:{width:844,height:390})
+  await p.goto(url(require('path').resolve(name+'.html')).href+(name==='GocHocTap'?'?render':'?render&lite'))
   await p.waitForFunction(()=>window.renderShot(.4).calls>0)
   await p.waitForTimeout(350)
   const frames=await p.evaluate(({a,b,yaw})=>{
    const base=renderRoll(1,a,b,yaw).calls
-   const visible=renderRoll(1.7,a,b).calls
+   const visible=renderRoll(2.6,a,b).calls
    const final=renderRoll(EmCoinRules.timing.walk+.01,a,b).calls
-   renderRoll(1.7,a,b)
+   renderRoll(2.6,a,b)
    return [base,visible,final]
   },{a,b,yaw})
   console.log(name,frames)
