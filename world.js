@@ -537,7 +537,7 @@ export function rotateBoard(delta,vertical=0,ratio=1){
  magnification=T.MathUtils.clamp(magnification*ratio,beach.backdrop?.49:.89,1.085)
 }
 export function idleMotion(){return !reduced.matches}
-export const lift=makeLift(camera,reduced)
+export const lift=makeLift(camera,reduced,scene)
 export function busy(){return lift.busy()||guide?.visit||draw.busy||hops.size||beach.busy()||performance.now()-Math.max(spin,tablePress)<840}
 export function deckOrigin(type){
  const d=decks.find(d=>d.type===type)
@@ -553,7 +553,7 @@ export function boardHit(e,press=false,grab=false){
  if(cueDeck&&ray.intersectObject(deckArrow).length)return grab?{node:cueDeck.deck}:press?deckOrigin(cueDeck.type):cueDeck.type
  if(ray.intersectObject(token,true).length||(grab&&marker.visible&&ray.intersectObject(marker).length)){
   if(press&&!reduced.matches){spin=now;hops.set(occupied,now)}
-  return grab?{node:pawn}:'coin'
+  return grab?{node:pawn,visual:token}:'coin'
  }
  const dieHit=dice.find(d=>ray.intersectObject(d.body,true).length)
  if(dieHit)return grab?{node:dieHit.cube}:'die'

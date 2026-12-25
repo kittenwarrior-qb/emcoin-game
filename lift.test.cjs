@@ -37,17 +37,37 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
      for(let u=-48;u<=48;u+=6)for(let v=-48;v<=48;v+=6)if(probeBoard(x+u,y+v)===h)return true
      return false
     },[...dest,hit]),k+' held')
+    await p.mouse.move(475,436,{steps:3})
+    await frame()
+    assert.ok(await p.evaluate(()=>document.body.classList.contains('liftBottom')))
+    if(process.argv.includes('--screens')){
+     await p.waitForTimeout(240)
+     await p.screenshot({path:'held-'+file+'-'+k+'.png'})
+    }
+    assert.ok(await p.evaluate(h=>{
+     for(let x=430;x<=530;x+=7)for(let y=393;y<=489;y+=7)if(probeBoard(x,y)===h)return true
+     return false
+    },hit),k+' near lower edge')
     await p.mouse.up()
     await p.waitForTimeout(530);await frame()
     assert.equal(await p.evaluate(([x,y])=>probeBoard(x,y),[x,y]),hit,k+' returned')
     assert.equal(await p.locator('.album').count(),0)
+    assert.equal(await p.locator('.liftBottom,.liftTop').count(),0)
    }
    if(file==='AnhSao'){
     const [x,y]=points.die
     await contact('touchStart',x,y)
+    await p.waitForTimeout(470);await frame()
+    assert.equal(await p.locator('canvas').first().evaluate(el=>el.style.cursor),'grabbing')
+    if(process.argv.includes('--screens'))await p.screenshot({path:'hold.png'})
     await contact('touchMove',710,115)
     await p.waitForTimeout(160);await frame()
     assert.ok(await p.evaluate(()=>[690,710,730].some(x=>[104,120,136].some(y=>probeBoard(x,y)==='die'))))
+    await contact('touchMove',530,537)
+    await p.waitForTimeout(100)
+    await frame()
+    if(process.argv.includes('--screens'))await p.screenshot({path:'touch-edge.png'})
+    assert.ok(await p.evaluate(()=>[495,515,535,555].some(x=>[485,500,515].some(y=>probeBoard(x,y)==='die'))))
     await contact('touchEnd')
     await p.waitForTimeout(530);await frame()
     assert.equal(await p.evaluate(([x,y])=>probeBoard(x,y),[x,y]),'die')
@@ -65,6 +85,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    assert.equal(await p.locator('#notice').textContent(),'Chưa đến lượt bạn')
    for(let i=0;i<2;i++)await p.evaluate(()=>document.querySelector('[data-a=next]').click())
    await frame()
+   if(file==='AnhSao'){
+    await contact('touchStart',x,y)
+    await p.waitForTimeout(450);await frame()
+    await contact('touchEnd')
+    await p.waitForTimeout(550);await frame()
+    assert.match(await p.locator('[data-a=go]').innerText(),/Tung 2/)
+   }
    await p.mouse.click(x,y)
    assert.match(await p.locator('[data-a=go]').innerText(),/Đang gieo/)
    assert.deepEqual(errors,[])

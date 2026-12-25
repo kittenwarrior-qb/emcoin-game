@@ -590,11 +590,29 @@ board.onwheel=e=>{
  rotateBoard(0,0,Math.exp(-e.deltaY*(e.deltaMode?.034:.00068)))
  invalidate()
 }
+function findItem(pointerType){
+  // Resolve fine edges once at the original press, never under the moving finger.
+  if(!dragged&&!orbit.item&&!orbit.tile){
+   const r=pointerType==='touch'?11:6
+   for(const [x,y] of [[0,r],[0,-r],[r,0],[-r,0]]){
+    const near=boardHit({clientX:orbit.x+x,clientY:orbit.y+y},false,true)
+    if(near?.node){orbit.item=near;break}
+   }
+  }
+}
+function pickup(){
+ clearTimeout(orbit.hold)
+ lift.start(orbit.item)
+ dragged=true
+ board.style.cursor='grabbing'
+ invalidate()
+}
+board.oncontextmenu=e=>e.preventDefault()
 board.onpointerdown=e=>{
  if(e.pointerType==='touch'&&orbit&&fingers.size===1&&!e.isPrimary){
   fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
   board.setPointerCapture(e.pointerId)
-  lift.release();orbit.item=null;dragged=true;return
+  clearTimeout(orbit.hold);lift.release();orbit.item=null;dragged=true;return
  }
  if(!e.isPrimary||e.button!==0)return
  dragged=false
@@ -603,12 +621,20 @@ board.onpointerdown=e=>{
  if(target==='guide')return
  const item=target?.node?target:null
  orbit={id:e.pointerId,x:e.clientX,y:e.clientY,item,tile:typeof target==='number'}
+ if(!orbit.tile){
+  const press=orbit
+  press.hold=setTimeout(()=>{
+   if(orbit!==press||dragged||reading||roll||fingers.size>1)return
+   findItem(e.pointerType)
+   if(press.item)pickup()
+  },300)
+ }
  if(e.pointerType==='touch')fingers.set(e.pointerId,orbit)
  board.setPointerCapture(e.pointerId)
 }
 board.onlostpointercapture=e=>{
  fingers.delete(e.pointerId)
- if(orbit?.id===e.pointerId){lift.release();orbit=null;fingers.clear()}
+ if(orbit?.id===e.pointerId){clearTimeout(orbit.hold);lift.release();orbit=null;fingers.clear()}
  board.style.cursor='grab'
 }
 board.onpointermove=e=>{
@@ -621,17 +647,11 @@ board.onpointermove=e=>{
  if(orbit?.id===e.pointerId){
   const dx=e.clientX-orbit.x,dy=e.clientY-orbit.y
   if(!dragged&&Math.hypot(dx,dy)<6)return
-  // Resolve fine edges once at the original press, never under the moving finger.
-  if(!dragged&&!orbit.item&&!orbit.tile){
-   const r=e.pointerType==='touch'?11:6
-   for(const [x,y] of [[0,r],[0,-r],[r,0],[-r,0]]){
-    const near=boardHit({clientX:orbit.x+x,clientY:orbit.y+y},false,true)
-    if(near?.node){orbit.item=near;break}
-   }
-  }
+  clearTimeout(orbit.hold)
+  findItem(e.pointerType)
   if(orbit.tile){dragged=true;return}
   if(orbit.item){
-   if(!dragged)lift.start(orbit.item)
+   if(!dragged)pickup()
    dragged=true;lift.move(dx,dy);invalidate()
    board.style.cursor='grabbing'
    return

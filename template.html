@@ -431,6 +431,8 @@ body.lite #shade[data-step=library]::before{background:radial-gradient(ellipse,#
 #autoGuide{width:1.42em;height:1.42em;accent-color:#16796f}
 #ui .buddyTarget{outline:.22rem solid #ffbd36;outline-offset:.24rem;border-radius:2rem;animation:hintPulse 1.1s ease-in-out 2}
 @keyframes hintPulse{50%{outline-color:#fffbea;outline-offset:.43rem}}
+#ui footer,#ui header{transition:opacity .12s}
+.liftBottom #ui footer,.liftTop #ui header,.liftTop #tools{opacity:.06;transition-duration:.1s}
 </style>
 <div id="pace" hidden><i id="timerRing"></i><b id="time"></b><span id="progress"></span></div>
 <div id="tools"><button id="openChat" class="round" title="Trò chuyện" aria-label="Trò chuyện"><svg viewBox="0 0 24 24"><path d="M6 18l-3 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H6zM7 9h10M7 13h6"/></svg><span id="unread"></span></button></div>
