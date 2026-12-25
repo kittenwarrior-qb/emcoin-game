@@ -358,6 +358,17 @@ body:has(#shade.draw-card) #ui{visibility:hidden}
 .draw-card .actions,.draw-card .heading,.draw-card .heroCard{transition:opacity .18s}
 .draw-card.dealing .heroCard,.draw-card.dealing .actions{visibility:hidden}
 .draw-card.dealing .heading,.draw-card.dealing .actions{opacity:0}
+.turnCard{perspective:145vh;cursor:grab;touch-action:none;user-select:none;width:fit-content;outline-offset:.4rem;-webkit-tap-highlight-color:transparent}
+.turnCard:active{cursor:grabbing}
+.story .turnCard{touch-action:pan-x}
+.preview .inspectCard{margin:0 auto 1.1rem}
+.preview .inspectCard img{margin:0}
+.sheet3d{position:relative;display:block;transform-style:preserve-3d;transition:transform .48s cubic-bezier(.2,.8,.26,1.08);pointer-events:none}
+.sheet3d.tilting{transition-duration:.12s}
+.sheet3d.turning{transition:none}
+.sheet3d img,.sheetBack{backface-visibility:hidden}
+.sheetBack{position:absolute;inset:0;background:center/100% 100% no-repeat;border-radius:.95rem;transform:rotateY(180deg);box-shadow:0 .2rem #aad4d8,0 .9rem 1.9rem #27204755}
+.heroCard .sheetBack{border-radius:2.25vh}
 </style>
 <div id="pace" hidden><i id="timerRing"></i><b id="time"></b><span id="progress"></span></div>
 <div id="tools"><button id="openChat" class="round" title="Trò chuyện" aria-label="Trò chuyện"><svg viewBox="0 0 24 24"><path d="M6 18l-3 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H6zM7 9h10M7 13h6"/></svg><span id="unread"></span></button></div>

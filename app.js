@@ -1,3 +1,4 @@
+import {turnCard} from './turn-card.js'
 const feelings=[["Giận dữ","Giận dữ là cảm xúc khi bạn cảm thấy bị tổn thương, bất mãn hoặc thất vọng."],["Mong đợi","Mong đợi là hi vọng điều gì đó tích cực sẽ đến với bạn."],["Vui vẻ","Vui vẻ là khi bạn cảm thấy thoải mái, hào hứng."],["Tin tưởng","Tin tưởng là cảm xúc an tâm khi đặt niềm tin vào ai đó."],["Sợ hãi","Sợ hãi là khi bạn thấy có điều gì đó nguy hiểm hoặc có thể làm bạn tổn thương."],["Bất ngờ","Bất ngờ là khi có chuyện xảy ra mà bạn không hề nghĩ đến trước đó."],["Buồn bã","Buồn bã là khi bạn thấy không vui, vì điều gì đó không như mong muốn."],["Chán ghét","Chán ghét là khi bạn cảm thấy không thích, muốn tránh ai hoặc điều gì đó."],["Bực bội","Bực bội là khi bạn cảm thấy khó chịu vì chuyện gì đó mà không làm gì được."],["Thịnh nộ","Thịnh nộ là sự giận dữ tột độ, bạn cảm thấy khó kiểm soát được."],["Hung hăng","Hung hăng là cơn tức giận có sự chuẩn bị trước để sẵn sàng tấn công."],["Hứng thú","Hứng thú là khi bạn cảm thấy hào hứng, thích thú và muốn khám phá."],["Cảnh giác","Cảnh giác là khi bạn tập trung, đề phòng vì có thể có gì đó bất ngờ xảy ra."],["Lạc quan","Lạc quan là thái độ sống tích cực, tin vào tương lai tốt đẹp và xem khó khăn là cơ hội để học hỏi."],["Thư thái","Thư thái là khi bạn cảm thấy bình yên, không bị gò bó."],["Ngất ngây","Ngất ngây là khi bạn cảm thấy vui sướng khó tả trong lòng."],["Yêu mến","Yêu mến là một cảm xúc phức hợp giữa Vui Vẻ + Tin Tưởng"],["Chấp nhận","Chấp nhận là cảm xúc mở lòng đón nhận sự khác biệt, chưa vội phán xét điều gì hoặc ai đó."],["Ngưỡng mộ","Ngưỡng mộ là cảm xúc tôn trọng, mến phục ai đó vì phẩm chất, tài năng hoặc thành tích của họ."],["Khuất phục","Khuất phục là một cảm xúc phức hợp giữa Tin Tưởng và Sợ Hãi."],["E sợ","E sợ là cảm giác khi bạn lo sợ, đắn đo làm điều gì đó hoặc gặp ai đó."],["Khiếp sợ","Khiếp sợ là khi bạn rất sợ hãi, hoảng sợ đến mức run rẩy hoặc mất bình tĩnh."],["Kính sợ","Kính sợ là khi bạn cảm thấy choáng ngợp, rùng mình với ai đó hoặc điều gì đó."],["Xao nhãng","Xao nhãng là khi một điều gì đó lạ lẫm đột ngột làm bạn phân tâm."],["Kinh ngạc","Kinh ngạc là khi bạn đối mặt với điều bất ngờ, lạ lùng hoặc không thể tin vào mắt mình."],["Chối bỏ","Chối bỏ là khi chưa muốn tin hay chưa muốn đối diện với điều đột ngột xảy ra gây hụt hẫng, buồn bã."],["Trầm ngâm","Trầm ngâm là khi bạn im lặng, suy nghĩ nhiều về một chuyện đã hoặc đang xảy ra."],["Đau buồn","Đau buồn là khi cảm thấy khó chịu, buồn bực, sợ hãi nhưng chưa thể giải quyết được nó."],["Hối hận","Hối hận là khi bạn cảm thấy buồn và tiếc nuối về một lỗi lầm đã gây ra."],["Chán nản","Chán nản là khi bạn cảm thấy mệt mỏi, mất hứng thú với việc đang làm."],["Ghê tởm","Ghê tởm là khi bạn cảm thấy rất khó chịu khi nhìn, nghe hay tiếp xúc với điều gì đó."],["Khinh thường","Khinh thường là khi bạn xem nhẹ, đánh giá thấp giá trị, khả năng của người khác hoặc một sự việc."]]
 import {setDrawCue,revealCard,cancelDraw,frame,enableGuide,guideAction,touchedGuide,boardHit,deckOrigin,toggleNumbers,rotateBoard,busy,lite,idleMotion} from './world.js'
 import {createClock,installChat,notify} from './play.js'
@@ -195,6 +196,7 @@ function show(m=''){
   const [title,type,count,label]={situation:['Thẻ tình huống','sit',15,'Chọn cảm xúc'],reflection:['Thẻ phản tư','ref',14,'Suy ngẫm riêng'],care:['Bí kíp tự ôm','care',15,'Đã thực hiện']}[k]
   shade.classList.add('draw-card')
   spread(k==='care'?title+' · '+(s.careTarget==='group'?'Cả nhóm':s.players[s.careTarget].name):title,`<div class="heroCard">${card(type,s[k]??idx(count))}</div>`,btn('next',label+'　›','primary'))
+  turnCard(shade.querySelector('.heroCard'),type)
   const id=[s.turn,k,s[k]].join(':')
   if(lastDraw!==id)revealCard(type,shade.querySelector('.heroCard img'))
   lastDraw=id
@@ -212,6 +214,7 @@ function show(m=''){
   const actions=btn('pass','Bỏ qua')+(picking?btn('next','Kể chuyện ('+s.emotions.length+')','primary'):s.muted===s.sender?btn('next','Tiếp tục'):btn('next','Đã kể xong','primary'))
   spread(picking?'Bạn cảm thấy thế nào?':s.muted===s.sender?p.name+' đang im lặng · Cùng xem thẻ':'Câu chuyện của '+p.name,body,actions,picking?btn('overview',all?'Vuốt ngang':'Xem tất cả','seeAll'):'')
   if(picking)syncPicks()
+  else for(const slot of shade.querySelectorAll('.story>div'))turnCard(slot,'emo',{rail:true})
   if(!all)setupRail(list.length)
   return
  }
@@ -262,6 +265,9 @@ function syncPicks(){
   const id=+b.dataset.a.split(':')[1],on=s.emotions.includes(id)
   b.style.setProperty('--hue',hues[id-1])
   b.classList.toggle('long',feelings[id-1][1].length>80)
+  if(on&&b.getAttribute('aria-pressed')==='false'&&idleMotion()){
+   b.animate(['perspective(70vh) rotateY(0deg)','perspective(70vh) rotateY(-22deg) rotateX(6deg)','perspective(70vh) rotateY(7deg)','none'].map(transform=>({transform})),{duration:430,easing:'ease-out'})
+  }
   b.classList.toggle('chosen',on);b.setAttribute('aria-pressed',on)
  }
  const next=shade.querySelector('[data-a="next"]')
@@ -414,7 +420,8 @@ function inspectCard(n){
  const grid=shade.querySelector('.sheets'),preview=shade.querySelector('.preview')
  grid.hidden=!!n;preview.hidden=!n
  shade.querySelector('.range').hidden=!!n
- preview.innerHTML=n?card(library.type,n)+'<div>'+btn('inspect:0','‹ Bộ bài')+btn('reserve:'+n,queued[library.type]===n?'Bỏ chọn':'Chọn cho lần rút tới','primary')+'</div>':''
+ preview.innerHTML=n?'<div class="inspectCard">'+card(library.type,n)+'</div><div>'+btn('inspect:0','‹ Bộ bài')+btn('reserve:'+n,queued[library.type]===n?'Bỏ chọn':'Chọn cho lần rút tới','primary')+'</div>':''
+ if(n)turnCard(preview.querySelector('.inspectCard'),library.type,{enter:true})
  shade.querySelectorAll('.flying').forEach(el=>el.remove())
  grid.getAnimations().forEach(a=>a.finish())
  if(n&&(network||library.type!=='emo'))preview.querySelector('.primary').replaceWith(library.type==='emo'?'Chọn khi đến lượt':'Rút ngẫu nhiên trong lượt chơi')
