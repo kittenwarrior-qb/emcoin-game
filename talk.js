@@ -66,7 +66,7 @@ export function createTalk(parent=document.body){
    let lips={open:0,round:0,index:-1,done:now>end}
    words.forEach((word,i)=>{
     if(now<word.start)return
-    word.span.className='on'
+    if(!word.span.className)word.span.className='on'
     const u=(now-word.start)/word.length
     lips.index=i;if(u<1)lips={...lips,open:word.size*Math.sin(Math.PI*u)**.7,round:word.round}
    })

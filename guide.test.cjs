@@ -24,6 +24,19 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await p.evaluate(()=>document.getElementById('speak').click())
   for(let i=1;i<=12;i++)await frame(.4+i*.035)
   await p.screenshot({path:'guide-main.png'})
+  for(const trick of ['clap','dance','wave']){
+   await p.locator('[data-trick="'+trick+'"]').click()
+   await frame(.84)
+  }
+  await p.selectOption('#mood','wink')
+  await p.locator('#buddyTabs button').last().click()
+  for(const skin of ['bear','crown','bloom','sprout','bunny']){
+   await p.locator('[data-skin="'+skin+'"]').click()
+   await frame(.86)
+  }
+  await p.locator('[data-color="#ff98b8"]').click()
+  await frame(.9)
+  await p.screenshot({path:'wardrobe.png'})
   await click('hideTools')
   const start=await p.evaluate(()=>{
    for(let y=120;y<320;y+=5)for(let x=50;x<220;x+=5)if(probeBoard(x,y)==='guide')return [x,y]
@@ -35,6 +48,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await click('menu');await click('guide')
   await frame(.95)
   assert.ok(await p.locator('#speech').isHidden())
+  await p.reload()
+  await frame(.4)
+  await click('menu');await click('guide')
+  assert.equal(await p.locator('#tint').inputValue(),'#ff98b8')
+  assert.equal(await p.locator('[data-skin=bunny]').getAttribute('aria-pressed'),'true')
   assert.deepEqual(errors,[])
   console.log('Guide OK',point)
  }finally{await b.close()}

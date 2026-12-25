@@ -334,6 +334,7 @@ export function guideAction(kind,value){
  if(kind==='mood')guide.bean.play(moods[value]||value)
  if(kind==='talk')guide.talk.say(value)
  if(kind==='motion')guide.motion=value
+ if(kind==='skin')guide.bean.dress(value)
  if(kind==='tint')guide.bean.tint(value)
 }
 function createGuide(){
@@ -443,7 +444,7 @@ canvas.addEventListener('pointerup',e=>{
  const now=performance.now()
  if(guide.drag==null&&now-gesture.start<420&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)<8){
   if(tap&&now-tap.at<=400&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<32){
-   tap=null;canvas.dispatchEvent(new Event('guideoptions'))
+   tap=null;canvas.dispatchEvent(new CustomEvent('guideoptions',{detail:{x:e.clientX}}))
   }else{
    tap={at:now,x:e.clientX,y:e.clientY}
    if(!reduced.matches)guide.bean.play('jump')

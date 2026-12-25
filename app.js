@@ -60,6 +60,10 @@ function join(){
  link=connectRoom((msg,id)=>{
   const changed=!!offline||room?.rev!==msg.rev||s.session!==msg.game.session||room?.host!==msg.host||room?.online.join()!==msg.online.join()
   const fresh=s.session!==msg.game.session
+  if(!fresh&&msg.game.phase==='emotion'&&s.phase==='emotion'){
+   const added=msg.game.emotions.find(n=>!s.emotions.includes(n))
+   if(added)reactToCard(added)
+  }
   const gain=msg.game.health-s.health
   const donors=!fresh&&msg.game.phase==='deposit'&&s.phase==='deposit'&&msg.game.turn===s.turn?msg.game.deposited.filter(id=>!s.deposited.includes(id)):[]
   const reply=msg.game.phase==='responses'&&msg.game.responded.find(i=>!s.responded.includes(i))
@@ -119,6 +123,7 @@ ui.addEventListener('click',e=>{
  const b=e.target.closest('.tipControl')
  if(!b)return
  b.nextElementSibling.hidden=!b.nextElementSibling.hidden
+ if(guideOn&&!b.nextElementSibling.hidden)speak(buddyHint())
  b.setAttribute('aria-expanded',String(!b.nextElementSibling.hidden))
 })
 function contributions(){
@@ -143,6 +148,7 @@ function contributions(){
 }
 function flyContribution(id){
  if(!idleMotion()||reading)return
+ if(guideOn)guideAction('mood','clap')
  const from=ui.querySelector('[data-a="give:'+id+'"]'),to=ui.querySelector('.health .heart')
  if(!from||!to)return
  const a=from.getBoundingClientRect(),b=to.getBoundingClientRect()
@@ -408,7 +414,7 @@ document.addEventListener('click',async e=>{
  if(key==='limit'){clock.set(n);return show('menu')}
  if(key==='guide'){
   guideOn=enableGuide()
-  show();if(guideOn){speak('Chào bạn! Mình chơi cùng nhé!');notify('Chạm hai lần để mở tùy chọn · Kéo để di chuyển')}
+  show();if(guideOn){wear(outfit.skin,outfit.color,false);speak('Chào bạn! Mình chơi cùng nhé!');notify('Chạm hai lần để mở tùy chọn · Kéo để di chuyển')}
   return
  }
  if(key==='hideTools'){$('guideTools').hidden=true;return}
@@ -418,11 +424,7 @@ document.addEventListener('click',async e=>{
  if(key==='final'){s=R.prepareFinale(s.mode,s.count);notes={};queued={};clock.reset();chat.update(s,me,true);return show('phase')}
  if(key==='pick'){
   s.emotions=s.emotions.includes(n)?s.emotions.filter(v=>v!==n):[...s.emotions,n]
-  if(s.emotions.includes(n)){
-   $('mood').value=feelingMoods[n-1]
-   guideAction('mood',$('mood').value)
-   speak(feelings[n-1][0]+'! Kể mình nghe nhé.')
-  }
+  if(s.emotions.includes(n))reactToCard(n)
   return syncPicks()
  }
  if(key==='respond'&&s.phase==='responses'){
@@ -436,12 +438,17 @@ document.addEventListener('click',async e=>{
  if(key==='next')return advance()
  show(key)
 })
+const covers=new WeakMap()
 function deckBack({cover,x,y,width}){
  const el=document.createElement('div')
  el.className='flying'
  Object.assign(el.style,{left:x+'px',top:y+'px',width:width+'px'})
- const back=cover.cloneNode()
- back.getContext('2d').drawImage(cover,0,0)
+ let back=covers.get(cover)
+ if(!back){
+  back=cover.cloneNode()
+  back.getContext('2d').drawImage(cover,0,0)
+  covers.set(cover,back)
+ }
  el.append(back)
  shade.append(el)
  return el
@@ -469,14 +476,16 @@ function closeDeck(){
  const dx=r.left+r.width/2-x,dy=r.top+r.height/2-y
  const scale=Math.max(1,Math.min(r.width*.78,innerHeight*.27)/width)
  const el=deckBack(origin)
- source.animate([{opacity:0,transform:'scale(.43) translateY(-3vh)'}],
-  {duration:204,fill:'forwards',easing:'cubic-bezier(.4,0,.7,1)'})
- const flight=el.animate([
-  {transform:`translate(-50%,-50%) translate(${dx}px,${dy}px) rotateX(0deg) rotateZ(0rad) scale(${scale})`,opacity:0},
-  {transform:`translate(-50%,-50%) translate(${dx*.92}px,${dy*.92-innerHeight*.065}px) rotateX(13deg) rotateZ(${-angle*.16}rad) scale(${scale*.92})`,opacity:1,offset:.29},
-  {transform:`translate(-50%,-50%) translate(${dx*.26}px,${dy*.26-innerHeight*.048}px) rotateX(${incline*.78}deg) rotateZ(${-angle*.82}rad) scale(1.12)`,opacity:1,offset:.72},
-  {transform:`translate(-50%,-50%) translate(0px,0px) rotateX(${incline}deg) rotateZ(${-angle}rad) scale(1)`,opacity:1}
- ],{duration:398,delay:65,fill:'both',easing:'ease-in-out'})
+ // Fade the viewport as one layer. Only the cover travels to the pile.
+ source.animate([{opacity:0,transform:'scale(.8)'}],
+  {duration:145,fill:'forwards',easing:'ease-out'})
+ const frames=[]
+ for(let i=0;i<=12;i++){
+  const u=i/12,v=1-u
+  const tx=dx*v,ty=dy*v-innerHeight*.22*u*v
+  frames.push({transform:`translate(-50%,-50%) translate(${tx}px,${ty}px) rotateX(${incline*u}deg) rotateZ(${-angle*u}rad) scale(${1+(scale-1)*v})`,opacity:Math.min(1,u*6)})
+ }
+ const flight=el.animate(frames,{duration:350,fill:'both',easing:'cubic-bezier(.32,.02,.28,1)'})
  flight.onfinish=finish
 }
 function openDeck(origin){
@@ -619,15 +628,77 @@ board.onclick=e=>{
   }
  }
 }
-document.querySelector('canvas').addEventListener('guideoptions',()=>{
+document.querySelector('canvas').addEventListener('guideoptions',e=>{
+ $('guideTools').classList.toggle('onLeft',e.detail.x>innerWidth/2)
  if(guideOn&&!reading&&!roll&&!clean){notify('');$('guideTools').hidden=false}
 })
 $('motion').onchange=e=>guideAction('motion',e.target.value)
 $('mood').onchange=e=>guideAction('mood',e.target.value)
+const appearanceKey='emcoin:buddy:v1'
+const skins={sprout:'Mầm non',bunny:'Thỏ bông',bear:'Gấu nâu',bloom:'Hoa nắng',crown:'Vương miện'}
+const paints={'#59debd':'Bạc hà','#ff98b8':'Dâu','#ac9aff':'Khoai môn','#73bfff':'Biển','#ffbc65':'Xoài','#fff0bc':'Kem'}
+let outfit={skin:'sprout',color:'#59debd'}
+try{
+ const saved=JSON.parse(localStorage.getItem(appearanceKey))
+ if(saved&&Object.hasOwn(skins,saved.skin)&&/^#[0-9a-f]{6}$/i.test(saved.color))outfit=saved
+}catch{}
+$('styles').innerHTML=Object.entries(skins).map(([k,v])=>'<button data-skin="'+k+'">'+v+'</button>').join('')
+$('paints').insertAdjacentHTML('afterbegin',Object.entries(paints).map(([hex,name])=>'<button data-color="'+hex+'" aria-label="'+name+'" style="background:'+hex+'"></button>').join(''))
+function wear(skin,color,save=true){
+ if(skin!==outfit.skin||!save)guideAction('skin',skin)
+ outfit={skin,color}
+ $('tint').value=color
+ guideAction('tint',color)
+ for(const b of $('styles').children)b.setAttribute('aria-pressed',String(b.dataset.skin===skin))
+ for(const b of $('paints').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.color===color))
+ if(save)try{localStorage.setItem(appearanceKey,JSON.stringify(outfit))}catch{}
+}
+$('buddyTabs').onclick=e=>{
+ const tab=e.target.closest('button')
+ if(!tab)return
+ const dress=tab===$('buddyTabs').lastElementChild
+ $('buddyPlay').hidden=dress
+ $('wardrobe').hidden=!dress
+ for(const b of $('buddyTabs').children)b.setAttribute('aria-pressed',String(b===tab))
+}
+$('guideTools').addEventListener('click',e=>{
+ const {skin,color,trick}=e.target.dataset
+ if(trick)guideAction('mood',trick)
+ if(skin||color)wear(skin||outfit.skin,color||outfit.color)
+})
 $('tint').oninput=e=>guideAction('tint',e.target.value)
-const lines=['Mình đang lắng nghe!','Bạn cứ kể từ từ, mình ở đây nè.','Cảm xúc nào cũng được chào đón hết!','Mình cùng chơi tiếp nhé?']
-let line=0
-$('speak').onclick=()=>speak(lines[line++%lines.length])
+$('tint').onchange=e=>wear(outfit.skin,e.target.value)
+$('original').onclick=()=>wear('sprout','#59debd')
+function reactToCard(n){
+ const mood=feelingMoods[n-1]
+ $('mood').value=mood
+ if(!guideOn)return
+ guideAction('mood',mood)
+ const replies={happy:'Điều gì khiến bạn mỉm cười?',trust:'Có ai bên bạn lúc ấy không?',hope:'Bạn đã mong điều gì?',wow:'Có gì khiến bạn bất ngờ thế?',sad:'Mình ở đây, cứ từ từ nhé.',angry:'Mình cùng thở chậm một chút nhé.',fear:'Bạn có thể chỉ nghe thôi nhé.',disgust:'Không thích cũng không sao.'}
+ speak(replies[mood]||feelings[n-1][0])
+}
+const hintsShown=Object.create(null)
+function buddyHint(){
+ const p=s.players[s.sender],k=s.phase
+ const waiting=!canAct(owner())&&!['responses','deposit'].includes(k)
+ if(waiting)return s.players[owner()].name+' đang chơi. Cùng lắng nghe nhé!'
+ const options={
+  effect:R.route(s)[1]==='situation'?['Chạm chồng bài sáng để rút một lá.','Đọc thẻ rồi nhớ một câu chuyện nhé!']:null,
+  roles:['Chạm Xem vai để tìm tên mình nhé!','Khi mọi người đã sẵn sàng, mình cùng tung xúc xắc.'],
+  roll:['Chạm xúc xắc nhé, '+p.name+'!','Tung hai viên rồi cùng đếm nào!'],
+  story:s.muted===p.id?['Cùng lắng nghe nhé!']:['Bạn có thể bắt đầu bằng “Mình thấy…”','Chưa muốn kể thì bỏ qua nhé!'],
+  connector:['Thử nói “Mình nghe bạn kể…”','Nhắc lại một điều bạn nhớ nhé!'],
+  deposit:['Mỗi ví viền vàng góp được một xu.','Muốn góp thì chạm ví nhé!'],
+  'journal-before':['Bạn đang thấy thế nào?','Thử ghi một điều vào nhật ký nhé!']
+ }[k]
+ if(options&&(k!=='deposit'||ui.querySelector('.purse:enabled'))){
+  const index=hintsShown[k]||0
+  hintsShown[k]=(index+1)%options.length
+  return options[index]
+ }
+ return ui.querySelector('.hint')?.firstChild?.textContent||'Mình cùng chơi nhé!'
+}
+$('speak').onclick=()=>{guideAction('mood','wave');speak(buddyHint())}
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return
  if(!$('chat').hidden)$('closeChat').click()
@@ -646,7 +717,7 @@ function tick(ms){
 
  const active=roll||orbit||busy()||introStart==null||ms-introStart<2350
  const idle=!active&&(!guideOn||library)&&ms>redrawUntil
- if(document.hidden||(idle&&(reading||!idleMotion()))||ms-last<(idle?(lite?95:48):lite?31:active?12:reading?48:31))return
+ if(library?.closing||document.hidden||(idle&&(reading||!idleMotion()))||ms-last<(idle?(lite?95:48):lite?31:active?12:reading?48:31))return
  introStart??=intro?ms:-Infinity
  if(ms-introStart<3000&&last>=0)introStart+=Math.max(0,ms-last-96)
  const age=(ms-introStart)/1000

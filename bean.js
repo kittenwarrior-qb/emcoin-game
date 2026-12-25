@@ -11,10 +11,16 @@ const REST={
  eyeL:1,eyeR:1,wide:1,arc:0,gx:0,gy:0,brow:0,browY:0,browA:0,smile:1,open:0,mouth:1,wave:0,blush:1,tear:0,sweat:0
 }
 const FACE=new Set(['eyeL','eyeR','wide','arc','gx','gy','brow','browY','browA','smile','open','mouth','wave','blush','tear','sweat'])
+const faceKeys=Object.keys(REST).filter(k=>FACE.has(k))
 const FEET=new Set(['flx','fly','flz','flr','frx','fry','frz','frr'])
 const hop=(t,rate)=>abs(sin(t*PI*rate))
 // Each clip: seconds, then the pose at time t. Angles in radians, distances in body units.
 const CLIPS={
+ wink:[1.65,t=>({eyeL:t>.22&&t<1.25?0:1,tilt:-.19,smile:1.5,blush:1.85,rx:.61,ry:1.01,rz:.38,rr:.6,lean:.1})],
+ shy:[2.5,t=>({lx:-.135,rx:.135,ly:.49,ry:.49,lz:.55,rz:.55,look:.23*sin(t*3),gy:.8,nod:.17,blush:2.2,smile:.75,tilt:.14})],
+ clap:[1.85,t=>{const d=.29+.23*cos(16*t);return {lx:-d,rx:d,ly:.51,ry:.51,lz:.61,rz:.61,arc:1,open:.5,smile:1.35,squash:.058*sin(16*t),y:.06*hop(t,2.5)}}],
+ dance:[2.7,t=>{const s=sin(t*8);return {lean:.23*s,tilt:-.27*s,turn:.36*s,y:.16*hop(t,2.55),ly:.82+.38*s,ry:.82-.38*s,fly:.13+.18*max(0,s),fry:.13-.18*min(0,s),arc:1,open:.7,smile:1.4}}],
+
  wave:[2.6,t=>({rx:.78+.13*sin(t*13),ry:1.12,rz:.22,rr:-.5*sin(t*13),lx:-.6,ly:.4,lean:-.1,tilt:-.12,y:.07*hop(t,1.5),arc:t>.9&&t<1.9?1:0,open:.55,smile:1.3})],
  jump:[1.25,t=>t<.17?{squash:-.3,ly:.3,ry:.3,lz:-.15,rz:-.15,open:.1,eyeL:.6,eyeR:.6}
   :t<.72?{y:.95*sin(PI*(t-.17)/.55),squash:.16,turn:2*PI*ease(t,.2,.68),lx:-.72,rx:.72,ly:1.1,ry:1.1,fly:.04,fry:.04,flr:.5,frr:.5,arc:1,open:1,smile:1.4}
@@ -56,6 +62,44 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
   rock(leaf,sign>0?'#a6db47':'#58c668',sign*.17,.07,0,.25,.107,.115).rotation.z=sign*.55
   bake(leaf);leaves.push(leaf)
  }
+ // Build each accessory only on first wear, then reuse the rigid mesh.
+ const looks=new Map()
+ let worn=null
+ function dress(style){
+  if(worn)worn.visible=false
+  sprout.visible=style==='sprout'
+  if(sprout.visible)return
+  if(!looks.has(style)){
+   const hat=group(head)
+   if(style==='bunny'){
+    for(const sign of [-1,1]){
+     const ear=group(hat,sign*.21,.61,0)
+     ear.rotation.z=-sign*.23
+     rock(ear,'#fff7f2',0,0,0,.151,.344,.117)
+     rock(ear,'#ff91ad',0,.02,.068,.084,.238,.053)
+    }
+   }else if(style==='bear'){
+    for(const sign of [-1,1]){
+     rock(hat,'#985939',sign*.395,.393,0,.208,.214,.15)
+     rock(hat,'#ffcb86',sign*.395,.393,.095,.128,.136,.07)
+    }
+   }else if(style==='bloom'){
+    for(let i=0;i<9;i++){
+     const a=i*2*PI/9
+     rock(hat,i%2?'#ffd657':'#fff1a4',.51*sin(a),.51*cos(a),-.035,.224,.24,.105)
+    }
+    rock(hat,'#fff5cd',-.35,.34,.205,.114,.115,.09)
+   }else if(style==='crown'){
+    for(let i=-1;i<=1;i++){
+     rock(hat,gold,i*.185,.56,0,.143,i?.158:.231,.127)
+     rock(hat,'#fff5af',i*.185,i?.701:.78,0,.057)
+    }
+    rock(hat,'#fd709c',0,.55,.124,.067,.095,.045)
+   }
+   bake(hat);looks.set(style,hat)
+  }
+  worn=looks.get(style);worn.visible=true
+ }
  // The face is a curved patch hugging the bean, so it turns with the head like a real surface.
  const canvas=document.createElement('canvas');canvas.width=canvas.height=256
  const c=canvas.getContext('2d'),map=new T.CanvasTexture(canvas)
@@ -74,7 +118,7 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
  let clip=null,since=0,last=0,mood=null,moodUntil=0,heading=null,turning=0,sway=0,swaySpeed=0,flap=0,flapSpeed=0,drawn='',before={x:0,z:0,y:0}
  const wrap=a=>a-2*PI*Math.round(a/(2*PI))
  function draw(){
-  const v=k=>Math.round(at[k]*24)/24,key=Object.keys(REST).filter(k=>FACE.has(k)).map(v).join()
+  const v=k=>Math.round(at[k]*24)/24,key=faceKeys.map(v).join()
   if(key===drawn)return
   drawn=key;c.clearRect(0,0,256,256)
   const dot=(x,y,w,h,color)=>{c.beginPath();c.ellipse(x,y,max(.1,w),max(.1,h),0,0,PI*2);c.fillStyle=color;c.fill()}
@@ -121,7 +165,8 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
   map.needsUpdate=true
  }
  return {
-  play(name){if(CLIPS[name]){if(at.turn>PI)at.turn-=2*PI;clip=name;since=0;mood=!['wave','jump'].includes(name)?name:mood;moodUntil=0}},
+  play(name){if(CLIPS[name]){if(at.turn>PI)at.turn-=2*PI;clip=name;since=0;mood=!['wave','jump','dance','clap'].includes(name)?name:mood;moodUntil=0}},
+  dress,
   tint(hex){skin.color.set(hex)},
   // state: walking direction (0 when standing), floating, lips while speaking, dragged; view is the camera's yaw
   update(t,{walk=0,floating=false,lips=null,dragged=false,view=0,x=0,y=0,z=0}){

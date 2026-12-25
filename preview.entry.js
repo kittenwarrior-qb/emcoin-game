@@ -14,8 +14,8 @@ const make=p=>createBean(p,{group,mesh,rock,bake,gold:'#ffcf78',white:'#fffdf3'}
 const floor=mesh(scene,new T.CircleGeometry(30,48),'#8fd9cf',0,0,0);floor.rotation.x=-Math.PI/2
 const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});document.body.append(r.domElement)
 const cam=new T.PerspectiveCamera(25,1,.1,80)
-const names=['idle','walk','talk','wave','jump','joy','trust','anticipation','fear','surprise','sadness','angry','disgust']
-const label={idle:'Đứng chờ',walk:'Đi bộ',talk:'Nói chuyện',wave:'Chào',jump:'Nhảy',joy:'Vui',trust:'Tin tưởng',anticipation:'Mong chờ',fear:'Sợ',surprise:'Ngạc nhiên',sadness:'Buồn',angry:'Giận',disgust:'Ghê tởm'}
+const names=['idle','walk','talk','wave','jump','dance','clap','wink','shy','joy','trust','anticipation','fear','surprise','sadness','angry','disgust']
+const label={dance:'Nhảy múa',clap:'Vỗ tay',wink:'Nháy mắt',shy:'Ngại ngùng',idle:'Đứng chờ',walk:'Đi bộ',talk:'Nói chuyện',wave:'Chào',jump:'Nhảy',joy:'Vui',trust:'Tin tưởng',anticipation:'Mong chờ',fear:'Sợ',surprise:'Ngạc nhiên',sadness:'Buồn',angry:'Giận',disgust:'Ghê tởm'}
 // contact sheet: rows are clips, columns are moments
 window.sheet=(list,times,size=150,side=0)=>{
  r.setPixelRatio(1);r.setSize(size*times.length,size*list.length);r.setScissorTest(true)
@@ -36,6 +36,11 @@ if(!location.search.includes('sheet')){
  const talk=createTalk(),lines=['Chào bạn! Hôm nay bạn thấy thế nào?','Mình đang lắng nghe, bạn cứ kể từ từ nhé.','Ồ, chuyện đó làm bạn vui lắm đúng không?'],p=new T.Vector3()
  const bar=document.querySelector('#bar')
  for(const n of names){const b=document.createElement('button');b.textContent=label[n];b.onclick=()=>{if(n==='talk')return talk.say(lines[line++%lines.length]);mode=n==='walk'?'walk':'idle';if(!['idle','walk','talk'].includes(n))bean.play(n)};bar.append(b)}
+ const skins=document.createElement('select')
+ skins.setAttribute('aria-label','Tủ đồ')
+ for(const [id,title] of Object.entries({sprout:'Mầm non',bunny:'Thỏ bông',bear:'Gấu nâu',bloom:'Hoa nắng',crown:'Vương miện'}))skins.add(new Option(title,id))
+ skins.onchange=()=>bean.dress(skins.value)
+ bar.append(skins)
  const pick=document.createElement('input');pick.type='color';pick.value='#59debd';pick.oninput=()=>bean.tint(pick.value);bar.append(pick)
  const size=()=>{r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};size();addEventListener('resize',size)
  let last=0;r.setAnimationLoop(ms=>{const t=ms/1000,dt=Math.min(.05,t-last);last=t
