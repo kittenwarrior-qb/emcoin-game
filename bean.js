@@ -2,7 +2,7 @@ import * as T from 'three'
 // The little bean guide. Poses only name targets; springs carry every joint there, so moves
 // overshoot, settle and blend into each other from any moment.
 const {sin,cos,abs,PI,min,max}=Math
-const ease=T.MathUtils.smoothstep,ink='#17455e'
+const ease=T.MathUtils.smoothstep,ink='#403481'
 const REST={
  y:0,squash:0,lean:0,pitch:0,turn:0,shake:0,tilt:0,nod:0,look:0,droop:0,
  lx:-.64,ly:.47,lz:.1,lr:0,rx:.64,ry:.47,rz:.1,rr:0,
@@ -15,7 +15,7 @@ const faceKeys=Object.keys(REST).filter(k=>FACE.has(k))
 const FEET=new Set(['flx','fly','flz','flr','frx','fry','frz','frr'])
 const hop=(t,rate)=>abs(sin(t*PI*rate))
 // Each clip: seconds, then the pose at time t. Angles in radians, distances in body units.
-const palette={angry:'#e93c59',anticipation:'#f5a449',joy:'#ffe552',trust:'#b4d774',fear:'#59ba79',surprise:'#74d9e5',sadness:'#666bc9',disgust:'#d88fcb',wink:'#ffae9a',shy:'#ffa6c2'}
+const palette={angry:'#e93c59',anticipation:'#f5a449',joy:'#f6ec80',trust:'#c7df9c',fear:'#73c06f',surprise:'#a5d8d4',sadness:'#c7cae2',disgust:'#e4aacb'}
 const neutral=new T.Color('#59debd')
 // A single atlas is painted once. Each flame bends more at the tip than the base.
 function makeAura(parent){
@@ -120,7 +120,7 @@ const CLIPS={
  sadness:[4.6,t=>{
   const bow=ease(t,0,.82)*(1-.52*ease(t,3.1,4.5)),wipe=ease(t,1.1,1.58)*(1-ease(t,2.38,2.92))
   const sob=sin(t*15)*wipe,sigh=sin(3*t)
-  return {squash:-.14*bow+.025*sigh+.02*sob,pitch:.17*bow,nod:.355*bow+.035*sob,tilt:.14*sin(1.45*t),lean:-.09*bow,
+  return {squash:-.14*bow+.025*sigh+.02*sob,pitch:.115*bow,nod:.215*bow+.035*sob,tilt:.14*sin(1.45*t),lean:-.09*bow,
    lx:-.48,ly:.22+.04*sigh,lz:.19,rx:.51-.29*wipe+.06*sob,ry:.22+.49*wipe,rz:.16+.45*wipe,frz:.09+.08*sigh,
    eyeL:.76-.37*bow,eyeR:.72-.65*wipe,gy:.85,brow:-1,browA:1,smile:-1.17,mouth:.78,blush:.48,tear:bow,droop:1.05*bow}
  }],
@@ -131,7 +131,7 @@ const CLIPS={
    lx:-.65,rx:.65,ly:.56-.29*beat,ry:.56+.29*beat,lz:.31,rz:.31,fly:.13+.32*max(0,beat),fry:.13+.32*max(0,-beat),
    lean:.155*beat,tilt:-.08*beat,nod:.12*stamp,eyeL:.79,eyeR:.79,brow:1,browA:1,browY:-.35,smile:-1.12,open:.09+.27*stamp+.16*heat*(1+sin(5*t)),mouth:.87+.12*beat,blush:2,droop:-.62}
  }],
- disgust:[3.4,t=>({turn:-.62,lean:.13,pitch:-.1,look:-.2+.13*sin(t*8)*ease(t,.5,.8),rx:.66+.1*sin(t*7),ry:.5,rz:.42,rr:.5,lx:-.6,ly:.5,lz:.02,eyeL:.4,eyeR:.3,gx:.8,brow:.45,browA:1,smile:-.75,mouth:.85,wave:.8,blush:.35,droop:.35})],
+ disgust:[3.4,t=>({turn:-.39,lean:.13,pitch:-.1,look:-.2+.13*sin(t*8)*ease(t,.5,.8),rx:.66+.1*sin(t*7),ry:.5,rz:.42,rr:.5,lx:-.6,ly:.5,lz:.02,eyeL:.4,eyeR:.3,gx:.8,brow:.45,browA:1,smile:-.75,mouth:.85,wave:.8,blush:.35,droop:.35})],
 }
 // Talking: raise a hand to make a point, change gesture every few words, bob with each syllable.
 const GESTURES=[
@@ -149,7 +149,6 @@ const gaits={
  neutral:[1.22,.49,.18,.053], joy:[1.74,.56,.29,.205], angry:[.76,.45,.255,.043],
  sadness:[.60,.365,.09,.028],fear:[1.05,.285,.12,.037],anticipation:[1.42,.41,.205,.102],
  trust:[1.13,.485,.16,.067],surprise:[1.25,.48,.25,.12],disgust:[.85,.39,.14,.045],
- wink:[1.28,.50,.19,.08],shy:[.78,.32,.11,.048]
 }
 function gaitPose(a,phase,gait,mood){
  const [,length,high,lift]=gait
@@ -178,7 +177,7 @@ function attitude(a,m,t,p,walking){
     droop:-.42,ly:.39+.13*b,ry:.39-.13*b,lx:-.65,rx:.65,lean:.14*b,squash:a.squash-.055*abs(b)})
    break
   case 'sadness':
-   Object.assign(a,{nod:.32+.07*rock,pitch:.16,tilt:.11*b,eyeL:.65,eyeR:.65,gy:.66,smile:-1.1,brow:-.94,browA:1,tear:.82,droop:1.12,
+   Object.assign(a,{nod:.21+.055*rock,pitch:.11,tilt:.11*b,eyeL:.65,eyeR:.65,gy:.66,smile:-1.1,brow:-.94,browA:1,tear:.82,droop:1.12,
     lx:-.53,rx:.53,ly:.26+.028*b,ry:.26-.028*b,lz:.12-.08*b,rz:.12+.08*b,squash:a.squash-.082})
    break
   case 'fear':
@@ -191,31 +190,26 @@ function attitude(a,m,t,p,walking){
   case 'trust':Object.assign(a,{lx:-.14,lz:.54,ly:.46,tilt:.16,nod:.095*b,smile:1.35,blush:1.55});break
   case 'surprise':Object.assign(a,{pitch:-.12,lx:-.5,rx:.5,ly:.77+.09*b,ry:.77-.09*b,lz:.44,rz:.44,wide:1.31,smile:0,open:.62+.18*rock,mouth:.79,browA:1,browY:.85});break
   case 'disgust':Object.assign(a,{tilt:-.17,look:-.46,rx:.66,rz:.49,ry:.6+.11*b,eyeL:.46,eyeR:.35,gx:.72,smile:-.67,wave:.73,pitch:-.11});break
-  case 'shy':Object.assign(a,{ly:.47,ry:.47,lx:-.12,rx:.12,lz:.56,rz:.56,gy:.6,nod:.14,look:.22*rock,blush:2,tilt:.13});break
-  case 'wink':Object.assign(a,{eyeL:rock>.7?.07:1,smile:1.35,tilt:-.16,blush:1.7});break
  }
 }
 
 export function createBean(parent,{group,mesh,rock,bake,gold,white}){
  // yaw turns the whole guide; tilt leans it from the feet
- const turner=group(parent),tilt=group(turner),trunk=group(tilt),head=group(trunk,0,.67,0)
+ const turner=group(parent),tilt=group(turner),trunk=group(tilt),head=group(trunk,0,.766,0)
  const skin=new T.MeshLambertMaterial({color:neutral})
  const tone=neutral.clone()
  let aura,restTime=0,gesture=0
- mesh(head,new T.SphereGeometry(.57,32,22),skin,0,0,0).scale.z=.81
- const sprout=group(head,0,.53,0),leaves=[]
- for(const sign of [-1,1]){
-  const leaf=group(sprout)
-  rock(leaf,sign>0?'#a6db47':'#58c668',sign*.17,.07,0,.25,.107,.115).rotation.z=sign*.55
-  bake(leaf);leaves.push(leaf)
- }
+ // A single shared sphere and an inverted hull give the card its colored edge.
+ const sphere=new T.SphereGeometry(.57,28,18)
+ const edge=new T.MeshBasicMaterial({side:T.BackSide})
+ mesh(head,sphere,skin,0,0,0).scale.z=.89
+ mesh(head,sphere,edge,0,0,0).scale.set(1.056,1.056,.94)
  // Build each accessory only on first wear, then reuse the rigid mesh.
  const looks=new Map()
  let worn=null
  function dress(style){
   if(worn)worn.visible=false
-  sprout.visible=style==='sprout'
-  if(sprout.visible)return
+  if(style==='none')return
   if(!looks.has(style)){
    const hat=group(head)
    if(style==='bunny'){
@@ -251,8 +245,8 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=256
  const c=canvas.getContext('2d'),map=new T.CanvasTexture(canvas)
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
- const face=mesh(head,new T.SphereGeometry(.579,28,20,PI/2-.86,1.72,PI/2-.7,1.42),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}),0,0,0)
- face.scale.z=.81;face.renderOrder=2
+ const face=mesh(head,new T.SphereGeometry(.579,28,20,PI/2-1.08,2.16,PI/2-.86,1.74),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}),0,0,0)
+ face.scale.z=.89;face.renderOrder=2
  const mitten=new T.SphereGeometry(1,10,8)
  const hands=[],feet=[]
  for(const sign of [-1,1]){
@@ -265,18 +259,19 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
  const finger=rock(trunk,white,0,0,0,.148,.069,.079)
  finger.visible=false
  const at={...REST},speed=Object.fromEntries(Object.keys(REST).map(k=>[k,0]))
- let clip=null,since=0,last=0,mood='neutral',phase=0,pace=gaits.neutral[0],flash=2,heading=null,turning=0,sway=0,swaySpeed=0,flap=0,flapSpeed=0,drawn='',before={x:0,z:0,y:0}
+ let clip=null,since=0,last=0,mood='neutral',phase=0,pace=gaits.neutral[0],flash=2,heading=null,turning=0,drawn='',before={x:0,z:0,y:0}
  const wrap=a=>a-2*PI*Math.round(a/(2*PI))
  function draw(){
   const v=k=>Math.round(at[k]*24)/24,key=faceKeys.map(v).join()
   if(key===drawn)return
   drawn=key;c.clearRect(0,0,256,256)
   const dot=(x,y,w,h,color)=>{c.beginPath();c.ellipse(x,y,max(.1,w),max(.1,h),0,0,PI*2);c.fillStyle=color;c.fill()}
-  dot(128,128,121,113,'#fffae6')
+
+  dot(128,128,120,113,'#fffdf8')
   c.lineCap=c.lineJoin='round'
   for(const s of [-1,1]){
    const x=128+s*47+at.gx*9,y=112+at.gy*9,lid=T.MathUtils.clamp(s<0?at.eyeL:at.eyeR,0,1.2)
-   c.globalAlpha=T.MathUtils.clamp(.62*at.blush,0,1);dot(128+s*72,152,18,10,at.blush>1.7?'#ff7a6b':'#ffa69b');c.globalAlpha=1
+   c.globalAlpha=T.MathUtils.clamp(.62*at.blush,0,1);dot(128+s*72,152,18,10,at.blush>1.7?'#ffa4b0':'#ffb7be');c.globalAlpha=1
    c.strokeStyle=ink
    if(at.arc>.5){
     const r=ease(at.arc,.48,.94);c.lineWidth=9;c.beginPath();c.moveTo(x-16,y+6);c.bezierCurveTo(x-10,y-13*r,x+10,y-13*r,x+16,y+6);c.stroke()
@@ -284,7 +279,8 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
     c.lineWidth=8;c.beginPath();c.moveTo(x-14,y+2);c.quadraticCurveTo(x,y+10,x+14,y+2);c.stroke()
    }else{
     const w=15.5*at.wide,h=25*at.wide*(1-.78*ease(at.arc,0,.51))
-    dot(x,y+(1-lid)*8,w,h*lid,ink)
+    dot(x,y+(1-lid)*8,w+4,(h+3)*lid,'#fffdf9')
+    dot(x+at.gx*3,y+(1-lid)*8+1,w*.88,h*lid*.88,ink)
     dot(x+4+at.gx*3,y-8*lid*at.wide+at.gy*4,4.6*at.wide,5.8*at.wide*lid,'#fff')
     if(lid>.6&&at.arc<.25)dot(x-5,y+9*lid,2.6,3,'#fff')
    }
@@ -311,10 +307,10 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
   const grin=ease(at.smile,0,1),top=curve*(1-.87*open*grin)-lift
   const bottom=curve+drop*(1-.18*grin)
   c.bezierCurveTo(-w*.69,top-bend,w*.69,top+bend,w,0)
-  c.lineWidth=7-open*2;c.strokeStyle='#482744'
+  c.lineWidth=7-open*2;c.strokeStyle='#403481'
   if(open>.025){
    c.bezierCurveTo(w*.69+open*7,bottom+bend,-w*.69-open*7,bottom-bend,-w,0)
-   c.fillStyle='#482744';c.fill();c.stroke()
+   c.fillStyle='#403481';c.fill();c.stroke()
    c.save();c.clip()
    dot(0,.75*bottom+2,w*.76,drop*.36,'#ff8295')
    c.restore()
@@ -324,14 +320,13 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
  }
  return {
   get speed(){return pace},
-  play(name,hue){
+  play(name){
    if(name==='neutral'){mood=name;tone.copy(neutral);flash=2;clip=null;return}
    if(!CLIPS[name])return
    restTime=0
    if(palette[name]){
-    if(hue==null)tone.set(palette[name])
-    else tone.setHSL(hue/360,.79,.64,T.SRGBColorSpace)
     if(mood===name)return
+    tone.set(palette[name])
     mood=name;flash=0
    }
    if(at.turn>PI)at.turn-=2*PI;clip=name;since=0
@@ -344,6 +339,7 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
    since+=dt;flash+=dt
    if(clip&&((walk&&clip===mood)||since>CLIPS[clip][0])){if(at.turn>PI)at.turn-=2*PI;clip=null}
    skin.color.lerp(tone,1-Math.exp(-dt*6))
+   edge.color.copy(skin.color).multiplyScalar(.49)
    const effect=flash<1.1&&(mood==='joy'||mood==='angry')
    if(effect&&!aura)aura=makeAura(parent)
    if(aura)aura(mood,flash,effect&&!dragged?ease(flash,0,.18)*(1-ease(flash,.6,1.1)):0,view,at.y)
@@ -400,7 +396,7 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
    if(turning&&!walk){goal=view;if(abs(wrap(view-heading))<.04)turning=0}
    const swing=wrap(goal-heading);heading+=swing*(1-Math.exp(-dt*7))
    if(!walk&&!clip&&!dragged&&!floating&&abs(swing)>.12){const s=sin(t*20);aim.fly=.13+.08*max(0,s);aim.fry=.13+.08*max(0,-s)}
-   const vx=(x-before.x)/dt,vz=(z-before.z)/dt,vy=(y+at.y-before.y)/dt
+   const vx=(x-before.x)/dt,vz=(z-before.z)/dt
    before={x,z,y:y+at.y}
    if(dragged){
     const side=vx*cos(heading)-vz*sin(heading),ahead=vx*sin(heading)+vz*cos(heading)
@@ -414,9 +410,6 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
      const [stiff,damp]=k==='open'||k==='mouth'?[1100,64]:FACE.has(k)?[420,38]:FEET.has(k)?[420,30]:k==='y'?[520,38]:[190,17]
      speed[k]+=((aim[k]-at[k])*stiff-speed[k]*damp)*h;at[k]+=speed[k]*h
     }
-    // The sprout trails behind the head.
-    swaySpeed+=((-speed.lean*.22-speed.tilt*.15-sway)*150-swaySpeed*7)*h;sway+=swaySpeed*h
-    flapSpeed+=((T.MathUtils.clamp(-vy*.13,-.6,.6)-flap)*170-flapSpeed*8)*h;flap+=flapSpeed*h
    }
    turner.rotation.y=heading+at.turn
    turner.position.set(at.shake*cos(heading),at.y,-at.shake*sin(heading))
@@ -426,8 +419,6 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
    // Look up towards the seated players, less so when turned away from them.
    const facing=max(0,cos(heading+at.turn-view))
    head.rotation.set(-.34*facing+at.nod,at.look+(walk&&travel==null?.42*wrap(view-heading):0),-at.tilt,'YXZ')
-   sprout.rotation.z=sway
-   leaves.forEach((leaf,i)=>{leaf.rotation.z=(i?-1:1)*(at.droop*.55+flap*-1);leaf.rotation.x=.06*sin(t*2.1+i)})
    hands[0].position.set(at.lx,at.ly,at.lz);hands[0].rotation.z=at.lr
    hands[1].position.set(at.rx,at.ry,at.rz);hands[1].rotation.z=at.rr
    feet[0].position.set(at.flx,at.fly,at.flz);feet[0].rotation.x=at.flr

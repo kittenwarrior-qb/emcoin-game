@@ -153,11 +153,12 @@ export function shore(scene,lite){
  const g=new T.BufferGeometry(),attr=new T.Float32BufferAttribute(pos,3)
  g.setAttribute('position',attr);g.setAttribute('color',new T.Float32BufferAttribute(col,3))
  const mesh=new T.Mesh(g,mat);landscape.add(mesh)
- function pick(ray,press){
+ function pick(ray,press,grab){
   const hit=ray.intersectObject(mesh)[0]
   if(!hit)return
   const target=targets.find(o=>hit.faceIndex*3<o.end)
   if(!target)return
+  if(grab)return {node:mesh,range:target}
   if(press)active.set(target,performance.now())
   return target.name
  }

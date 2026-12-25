@@ -1,3 +1,4 @@
+import {makeLift} from './lift.js'
 import {makeDraw} from './deal.js'
 import {makeTotal,scoreSpace} from './total.js'
 import {shore,shoreZ} from './shore.js'
@@ -329,9 +330,9 @@ export function enableGuide(wanted){
  return guide.root.visible
 }
 const moods={angry:'angry',hope:'anticipation',happy:'joy',trust:'trust',fear:'fear',wow:'surprise',sad:'sadness',disgust:'disgust'}
-export function guideAction(kind,value,hue){
+export function guideAction(kind,value){
  if(!guide?.root.visible)return
- if(kind==='mood')guide.bean.play(moods[value]||value,hue)
+ if(kind==='mood')guide.bean.play(moods[value]||value)
  if(kind==='talk')guide.talk.say(value)
  if(kind==='motion')guide.motion=value
  if(kind==='skin')guide.bean.dress(value)
@@ -536,7 +537,8 @@ export function rotateBoard(delta,vertical=0,ratio=1){
  magnification=T.MathUtils.clamp(magnification*ratio,beach.backdrop?.49:.89,1.085)
 }
 export function idleMotion(){return !reduced.matches}
-export function busy(){return guide?.visit||draw.busy||hops.size||beach.busy()||performance.now()-Math.max(spin,tablePress)<840}
+export const lift=makeLift(camera,reduced)
+export function busy(){return lift.busy()||guide?.visit||draw.busy||hops.size||beach.busy()||performance.now()-Math.max(spin,tablePress)<840}
 export function deckOrigin(type){
  const d=decks.find(d=>d.type===type)
  const p=d.top.getWorldPosition(new T.Vector3())
@@ -544,19 +546,20 @@ export function deckOrigin(type){
  const v=p.project(camera)
  return {type,x:(1+v.x)*innerWidth/2,y:(1-v.y)*innerHeight/2,width,incline:58-shot*5-tilt,cover:d.top.material.map.image,angle:Math.atan2(Math.sin(d.deck.rotation.y-yaw),Math.cos(d.deck.rotation.y-yaw))}
 }
-export function boardHit(e,press=false){
+export function boardHit(e,press=false,grab=false){
  aim(e)
  const now=performance.now()
  if(guide?.root.visible&&ray.intersectObject(guide.body,true).length)return 'guide'
- if(cueDeck&&ray.intersectObject(deckArrow).length)return press?deckOrigin(cueDeck.type):cueDeck.type
- if(ray.intersectObject(token,true).length){
+ if(cueDeck&&ray.intersectObject(deckArrow).length)return grab?{node:cueDeck.deck}:press?deckOrigin(cueDeck.type):cueDeck.type
+ if(ray.intersectObject(token,true).length||(grab&&marker.visible&&ray.intersectObject(marker).length)){
   if(press&&!reduced.matches){spin=now;hops.set(occupied,now)}
-  return 'coin'
+  return grab?{node:pawn}:'coin'
  }
- if(dice.some(d=>ray.intersectObject(d.body,true).length))return 'die'
+ const dieHit=dice.find(d=>ray.intersectObject(d.body,true).length)
+ if(dieHit)return grab?{node:dieHit.cube}:'die'
  for(const d of decks)if(ray.intersectObject(d.deck,true).length){
   if(press&&d!==cueDeck&&!reduced.matches)d.time=now
-  return press?deckOrigin(d.type):d.type
+  return grab?{node:d.deck}:press?deckOrigin(d.type):d.type
  }
  const badge=badges.visible&&ray.intersectObject(badges)[0]
  const hit=badge||ray.intersectObject(stones.children[0])[0]
@@ -572,7 +575,8 @@ export function boardHit(e,press=false){
   if(press&&!reduced.matches)tablePress=now
   return 'table'
  }
- const prop=beach.pick(ray,press&&!reduced.matches)
+ const prop=beach.pick(ray,press&&!reduced.matches,grab)
+ if(grab)return prop
  if(prop)return 'prop:'+prop
 }
 function pop(age,delay){
@@ -682,6 +686,7 @@ function animateTable(age,angle,t,pos,roll,progress){
  }
 }
 export function frame(t,pos,roll,view,instant=false,reading=false,result=null,age=Infinity){
+ lift.restore()
  occupied=pos
  const pulse=Math.min(1,(performance.now()-tablePress)/650)
  tableRoot.position.y=.27*Math.sin(pi*pulse)
@@ -777,6 +782,7 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
  draw.update(t)
  updateTotal(roll,camera,reduced.matches,R.timing,scoreEdge)
  beach.backdrop?.(renderer,camera)
+ lift.update(roll||reading||draw.busy)
  renderer.render(scene,camera)
  return renderer.info.render
 }

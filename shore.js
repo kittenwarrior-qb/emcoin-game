@@ -436,11 +436,12 @@ export function shore(scene,lite){
   tree.position.set(x-.55+forestOffset,floor,z)
   trees.push(tree)
  }
- function pick(ray,press){
+ function pick(ray,press,grab){
   const hit=ray.intersectObjects([sand,...trees.filter(tree=>tree.visible)],false)[0]
   if(!hit)return
   const target=hit.object===sand?targets[ids[hit.faceIndex]-1]:hit.object
   if(!target)return
+  if(grab)return target.isMesh?{node:target}:{node:sand,range:target}
   if(press){
    if(!target.isMesh&&!target.rest)target.rest=attr.array.slice(target.start*3,target.end*3)
    active.set(target,performance.now())
