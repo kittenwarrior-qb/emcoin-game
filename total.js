@@ -3,11 +3,11 @@ import {digits} from './digits.js'
 
 // Build each numeral once. All bevel, face and side colours share one material.
 // Fit the projected tabletop below the score, preserving the player's orbit and zoom.
-export function scoreSpace(camera,roll,depth,elevation,distance,timing){
+export function scoreSpace(camera,roll,depth,elevation,distance,timing,arrival=0){
  const projection=camera.projectionMatrix.elements
- if(!roll||roll.age<timing.land-.42||roll.age>=timing.walk)return 0
+ if(!arrival&&(!roll||roll.age<timing.land-.42||roll.age>=timing.walk))return 0
  const ease=T.MathUtils.smootherstep
- const mix=ease(roll.age,timing.land-.42,timing.land+.03)*(1-ease(roll.age,timing.walk-.35,timing.walk))
+ const mix=arrival||ease(roll.age,timing.land-.42,timing.land+.03)*(1-ease(roll.age,timing.walk-.35,timing.walk))
  const c=Math.cos(elevation),s=Math.sin(elevation)
  const above=.5*projection[5]*(depth*s+.49*c)/(distance+depth*c-.49*s)
  const below=.5*projection[5]*(depth*s+.8*c)/(distance-depth*c+.8*s)

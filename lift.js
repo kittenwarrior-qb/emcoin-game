@@ -81,6 +81,7 @@ export function makeLift(camera,reduced,scene){
    a.attr.array.set(a.rest,a.offset)
    a.attr.addUpdateRange(a.offset,a.rest.length);a.attr.needsUpdate=true
   }else{
+   a.node.matrixAutoUpdate=a.auto
    a.node.scale.copy(a.scale);a.node.position.copy(a.home);a.node.quaternion.copy(a.q)
    a.node.updateMatrixWorld(true)
   }
@@ -101,6 +102,7 @@ export function makeLift(camera,reduced,scene){
    bounds.getCenter(a.home)
    bounds.applyMatrix4(node.matrixWorld)
   }else{
+   a.auto=node.matrixAutoUpdate
    a.scale=new T.Vector3()
    bounds.setFromObject(target.visual||node)
   }
@@ -126,7 +128,9 @@ export function makeLift(camera,reduced,scene){
   origin.copy(a.home).applyMatrix4(parent.matrixWorld)
   center.copy(origin).applyMatrix4(camera.matrixWorldInverse)
   const depth=-center.z
-  const f=1-T.MathUtils.smootherstep(u,0,1),arc=soft?0:4*u*(1-u)*Math.min(1,Math.hypot(a.x,a.y)/72)
+  const travel=soft?u:Math.min(1,u/.72),distance=Math.min(1,Math.hypot(a.x,a.y)/105)
+  const f=1-T.MathUtils.smootherstep(travel,0,1)
+  const arc=soft?0:4*travel*(1-travel)*distance
   const rise=soft?1:T.MathUtils.smoothstep(now-a.start,0,125)
   const pixels=2*depth/(innerHeight*camera.projectionMatrix.elements[5])
   // First project the pointer offset. Slide the result toward the lens along
@@ -159,20 +163,48 @@ export function makeLift(camera,reduced,scene){
   parent.getWorldQuaternion(basis).invert().multiply(camera.quaternion)
   axis.set(.54,0,1).normalize().applyQuaternion(basis)
   rot.setFromAxisAngle(axis,bank+.11*arc+(soft?0:.08*rise*f))
+  const flex=!soft&&u>0
+  if(flex){
+   if(u<.72){
+    axis.set(-a.x,a.y+(.5-travel)*1.74*distance/pixels,0).normalize().applyQuaternion(basis)
+    deform(axis,.105*distance*Math.sin(Math.PI*travel)**2)
+   }else{
+    const t=(u-.72)/.28
+    const strain=(.45+.55*distance)*(t<.58?-.113*Math.sin(Math.PI*t/.58)**2:.038*Math.sin(Math.PI*(t-.58)/.42)**2)
+    // Keep the base planted through compression and rebound.
+    move.y+=strain*a.bottom
+    deform(axis.set(0,1,0),strain)
+   }
+  }
   if(range){
    const {attr,offset,rest}=a
    rest.set(attr.array.subarray(offset,offset+rest.length))
    for(let i=0;i<rest.length;i+=3){
-    v.fromArray(rest,i).sub(a.home).applyQuaternion(rot).multiplyScalar(scale).add(a.home).add(move).toArray(attr.array,offset+i)
+    v.fromArray(rest,i).sub(a.home).applyQuaternion(rot).multiplyScalar(scale)
+    if(flex)v.applyMatrix3(linear)
+    v.add(a.home).add(move).toArray(attr.array,offset+i)
    }
    attr.addUpdateRange(offset,rest.length);attr.needsUpdate=true
   }else{
    node.scale.multiplyScalar(scale);node.position.add(move);node.quaternion.premultiply(rot)
+   if(flex){
+    node.updateMatrix();node.matrixAutoUpdate=false
+    node.matrix.premultiply(stretch).setPosition(node.position)
+   }
   }
   rim.show(a,camera,goal,scale,pixels,1-T.MathUtils.smoothstep(u,0,.56))
   a.applied=true
  }
- const basisMatrix=new T.Matrix3()
+ const basisMatrix=new T.Matrix3(),stretch=new T.Matrix4(),linear=new T.Matrix3()
+ // Stretch along the path and compress across it, preserving the volume.
+ function deform(direction,strain){
+  const {x,y,z}=direction,s=1/Math.sqrt(1+strain),d=1+strain-s
+  stretch.set(s+d*x*x,d*x*y,d*x*z,0,
+              d*x*y,s+d*y*y,d*y*z,0,
+              d*x*z,d*y*z,s+d*z*z,0,
+              0,0,0,1)
+  linear.setFromMatrix4(stretch)
+ }
  return {start,restore,update,release,busy:()=>!!current,move(x,y){
   if(current&&current.end===null){current.x=x;current.y=y}
  }}

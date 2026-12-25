@@ -1,10 +1,11 @@
+import {makeLanding} from './landing.js'
 import {makeLift} from './lift.js'
 import {makeDraw} from './deal.js'
 import {makeTotal,scoreSpace} from './total.js'
 import {shore,shoreZ} from './shore.js'
 import {createBean} from './bean.js'
 import {createTalk} from './talk.js'
-import {felt,woodgrain,tile} from './textures.js'
+import {felt,woodgrain,tile,tileMark} from './textures.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -255,27 +256,29 @@ const marker=paint(pawn,0,1.72,0,.69,.69,c=>{
   c.strokeStyle=color;c.lineWidth=w;c.stroke(arrow)
  }
 },96)
-const burst=paint(pawn,0,.73,0,2.82,2.82,c=>{
- c.lineWidth=2.5;c.strokeStyle='#fb9624';c.fillStyle='#fff9a0'
- for(let i=0;i<9;i++){
-  const a=i*2*pi/9
-  c.save();c.translate(128+Math.cos(a)*101,128+Math.sin(a)*97)
-  c.rotate(a);const r=i%2?11:18
-  c.beginPath()
-  for(let j=0;j<8;j++){
-   const b=j*pi/4,k=j%2?.29:1
-   c.lineTo(Math.cos(b)*k*r,Math.sin(b)*k*r*.78)
-  }
-  c.closePath();c.fill();c.stroke();c.restore()
+const burst=paint(pawn,0,.73,0,2.82,2.82,()=>{},192)
+let burstKind
+function prepareBurst(kind){
+ if(burstKind===kind)return
+ burstKind=kind
+ const map=burst.material.map,c=map.image.getContext('2d')
+ c.clearRect(0,0,256,256)
+ for(let i=0;i<8;i++){
+  const a=(i+.5)*pi/4
+  c.save();c.translate(128+Math.cos(a)*99,128+Math.sin(a)*95)
+  c.rotate(kind==='start'?a+pi:.28*Math.cos(a))
+  const r=i%2?.23:.16
+  c.scale(r,r);tileMark(c,kind,colors[kind],12);c.restore()
  }
-})
+ map.needsUpdate=true
+}
 const contactLift=new Float32Array(positions.length)
 let lastContact=0
 const tableRoot=group()
 for(const obj of [...scene.children]){
  if(obj!==tableRoot&&obj!==beach.landscape&&!obj.isLight)tableRoot.add(obj)
 }
-const updateTotal=makeTotal(scene)
+const updateTotal=makeTotal(scene),arrival=makeLanding(scene,R,colors)
 const draw=makeDraw(scene,camera)
 const deckHalo=paint(tableRoot,0,0,0,2.44,3.22,c=>{
  c.scale(256/244,256/322)
@@ -538,7 +541,7 @@ export function rotateBoard(delta,vertical=0,ratio=1){
 }
 export function idleMotion(){return !reduced.matches}
 export const lift=makeLift(camera,reduced,scene)
-export function busy(){return lift.busy()||guide?.visit||draw.busy||hops.size||beach.busy()||performance.now()-Math.max(spin,tablePress)<840}
+export function busy(){return arrival.busy()||lift.busy()||guide?.visit||draw.busy||hops.size||beach.busy()||performance.now()-Math.max(spin,tablePress)<840}
 export function deckOrigin(type){
  const d=decks.find(d=>d.type===type)
  const p=d.top.getWorldPosition(new T.Vector3())
@@ -652,6 +655,7 @@ function animateTable(age,angle,t,pos,roll,progress){
  marker.position.y=1.72+pulse*1.4+.18*punch
  burst.visible=!!landing&&impact<.999&&!reduced.matches
  if(burst.visible){
+  prepareBurst(R.TILES[index])
   burst.scale.setScalar(.56+.66*Math.sqrt(impact))
   burst.material.opacity=Math.sin(pi*impact)
  }
@@ -776,11 +780,13 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
  }
  camera.updateProjectionMatrix()
  camera.projectionMatrix.elements[9]=-((beach.backdrop?.66:1.45)+focus*.18-1.23*forest)/(2*distance*Math.tan(T.MathUtils.degToRad(camera.fov/2)))
- const scoreEdge=scoreSpace(camera,roll,depth,elevation,distance,R.timing)
+ const mix=arrival.tick(t,pos,roll,reading||draw.busy||document.body.classList.contains('reading'))
+ const scoreEdge=scoreSpace(camera,roll,depth,elevation,distance,R.timing,mix)
  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
  if(guide?.root.visible){camera.updateMatrixWorld();animateGuide(t,focus)}
  draw.update(t)
  updateTotal(roll,camera,reduced.matches,R.timing,scoreEdge)
+ arrival.draw(camera,scoreEdge,reduced.matches)
  beach.backdrop?.(renderer,camera)
  lift.update(roll||reading||draw.busy)
  renderer.render(scene,camera)

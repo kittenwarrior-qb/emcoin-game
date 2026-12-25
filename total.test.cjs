@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const url=require('url').pathToFileURL
 
 ;(async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--enable-unsafe-swiftshader']})
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--disable-gpu','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
  try{
  const p=await browser.newPage({viewport:{width:960,height:500}})
  const errors=[]
@@ -15,15 +15,26 @@ const url=require('url').pathToFileURL
   const frames=await p.evaluate(({a,b,yaw})=>{
    const base=renderRoll(1,a,b,yaw).calls
    const visible=renderRoll(2.6,a,b).calls
-   const final=renderRoll(EmCoinRules.rollSeconds(a+b)+.01,a,b).calls
+   const landing=renderRoll(EmCoinRules.rollSeconds(a+b)+.1,a,b).calls
+   const final=renderRoll(EmCoinRules.rollSeconds(a+b)+2,a,b).calls
    renderRoll(2.6,a,b)
-   return [base,visible,final]
+   return [base,visible,final,landing]
   },{a,b,yaw})
   console.log(name,frames)
-  assert.ok(frames[0]===frames[2]&&frames[1]>frames[0])
+  assert.ok(frames[0]===frames[2]&&frames[1]>frames[0]&&frames[3]===frames[0]+3)
   await p.screenshot({path:'total-'+name+'.png'})
  }
  await p.evaluate(()=>{for(let n=2;n<=12;n++)renderRoll(1.6,Math.min(6,n-1),Math.max(1,n-6))})
+ const arrivals=await p.evaluate(()=>{
+  const {TILES,timing}=EmCoinRules,at=timing.walk+7*timing.step
+  const base=renderRoll(1,4,3).calls
+  return [...new Set(TILES)].map(kind=>{
+   const from=(TILES.indexOf(kind)+TILES.length-7)%TILES.length
+   return [at+.17,at+.76,at+2.4].map(t=>renderRoll(t,4,3,0,from).calls-base)
+  })
+ })
+ assert.equal(arrivals.length,8)
+ for(const calls of arrivals)assert.deepEqual(calls,[4,3,0])
  await p.emulateMedia({reducedMotion:'reduce'})
  assert.equal(await p.evaluate(()=>renderRoll(1.6,6,6).calls-renderRoll(1,6,6).calls),2)
  assert.deepEqual(errors,[])

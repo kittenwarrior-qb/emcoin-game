@@ -62,6 +62,10 @@ export function tile(c,k,i,color){
  c.fillStyle=gradient(c.createLinearGradient(0,0,0,256),['#ffffff48','#ffffff03','#214b681a']);c.fill()
  c.translate(128,152);c.scale(.95,.95);c.lineJoin='round';c.lineCap='round'
  c.shadowColor='#21466844';c.shadowOffsetY=4
- path(c,symbols[k],'#fffef8','#fffef8',5)
+ tileMark(c,k)
+}
+export function tileMark(c,k,fill='#fffef8',stroke=5){
+ c.lineJoin='round';c.lineCap='round'
+ path(c,symbols[k],fill,'#fffef8',stroke)
  if(k==='rest')path(c,'M53 -11 Q101 -12 56 22 M-15 -39 Q-30 -46 -14 -70 M15 -40 Q0 -51 15 -77',null,'white',11)
 }
