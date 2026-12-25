@@ -58,7 +58,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await p.mouse.move(720,380);await p.mouse.down();await p.mouse.move(240,380,{steps:4});await p.mouse.up()
  await step(300);await step(450)
  await shot('rotated')
- await p.mouse.click(615,224)
+ // The drawn card floats over the board, facing the player from any side.
+ {const at=await p.evaluate(()=>cardAt(document.querySelector("canvas").dataset.cards));assert.ok(at);await p.mouse.click(...at)}
  assert.equal(await p.locator('#shade').getAttribute('class'),'stage draw-card')
  await click('close')
  await step(280)

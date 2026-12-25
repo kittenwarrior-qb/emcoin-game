@@ -1,4 +1,5 @@
 import {makeLanding} from './landing.js'
+import {makeFloatCards} from './float-cards.js'
 import {makeLift} from './lift.js'
 import {makeVfx} from './vfx.js'
 import {makeDraw} from './deal.js'
@@ -319,6 +320,9 @@ deckArrow.material.depthTest=false
 deckArrow.renderOrder=10
 deckArrow.visible=deckHalo.visible=false
 let cueDeck=null,cueTime=0
+const floating=makeFloatCards(tableRoot,camera,decks,()=>reduced.matches)
+export const layCards=floating.set
+export const cardAt=floating.at
 export function setDrawCue(type){
  const d=decks.find(d=>d.type===type)
  if(d!==cueDeck){
@@ -565,7 +569,8 @@ export function rotateBoard(delta,vertical=0,ratio=1){
 }
 export function idleMotion(){return !reduced.matches}
 export const lift=makeLift(camera,reduced,scene)
-export function busy(){return arrival.busy()||lift.busy()||guide?.visit||draw.busy||hops.size||beach.busy()||performance.now()-Math.max(spin,tablePress)<840}
+export function busy(){return arrival.busy()||lift.busy()||guide?.visit||draw.busy||floating.busy||hops.size||beach.busy()||performance.now()-Math.max(spin,tablePress)<840}
+export const announcing=()=>arrival.busy()
 export function deckOrigin(type){
  const d=decks.find(d=>d.type===type)
  const p=d.top.getWorldPosition(new T.Vector3())
@@ -577,6 +582,8 @@ export function boardHit(e,press=false,grab=false){
  aim(e)
  const now=performance.now()
  if(guide?.root.visible&&ray.intersectObject(guide.body,true).length)return 'guide'
+ const card=floating.hit(ray)
+ if(card)return 'seen:'+card
  if(cueDeck&&ray.intersectObject(deckArrow).length)return grab?{node:cueDeck.deck}:press?deckOrigin(cueDeck.type):cueDeck.type
  if(ray.intersectObject(token,true).length||(grab&&marker.visible&&ray.intersectObject(marker).length)){
   if(press&&!reduced.matches){spin=now;hops.set(occupied,now)}
@@ -807,6 +814,8 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
  const scoreEdge=scoreSpace(camera,roll,depth,elevation,distance,R.timing,mix)
  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
  if(guide?.root.visible){camera.updateMatrixWorld();animateGuide(t,focus)}
+ camera.updateMatrixWorld()
+ floating.update(t,roll||reading||document.body.classList.contains('reading'))
  draw.update(t)
  updateTotal(roll,camera,reduced.matches,R.timing,scoreEdge)
  arrival.draw(camera,scoreEdge,reduced.matches)

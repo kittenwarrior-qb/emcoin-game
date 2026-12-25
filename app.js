@@ -1,9 +1,10 @@
 import {turnCard} from './turn-card.js'
 import {giftBurst,cardBurst,celebrate} from './party.js'
 const feelings=[["Giận dữ","Giận dữ là cảm xúc khi bạn cảm thấy bị tổn thương, bất mãn hoặc thất vọng."],["Mong đợi","Mong đợi là hi vọng điều gì đó tích cực sẽ đến với bạn."],["Vui vẻ","Vui vẻ là khi bạn cảm thấy thoải mái, hào hứng."],["Tin tưởng","Tin tưởng là cảm xúc an tâm khi đặt niềm tin vào ai đó."],["Sợ hãi","Sợ hãi là khi bạn thấy có điều gì đó nguy hiểm hoặc có thể làm bạn tổn thương."],["Bất ngờ","Bất ngờ là khi có chuyện xảy ra mà bạn không hề nghĩ đến trước đó."],["Buồn bã","Buồn bã là khi bạn thấy không vui, vì điều gì đó không như mong muốn."],["Chán ghét","Chán ghét là khi bạn cảm thấy không thích, muốn tránh ai hoặc điều gì đó."],["Bực bội","Bực bội là khi bạn cảm thấy khó chịu vì chuyện gì đó mà không làm gì được."],["Thịnh nộ","Thịnh nộ là sự giận dữ tột độ, bạn cảm thấy khó kiểm soát được."],["Hung hăng","Hung hăng là cơn tức giận có sự chuẩn bị trước để sẵn sàng tấn công."],["Hứng thú","Hứng thú là khi bạn cảm thấy hào hứng, thích thú và muốn khám phá."],["Cảnh giác","Cảnh giác là khi bạn tập trung, đề phòng vì có thể có gì đó bất ngờ xảy ra."],["Lạc quan","Lạc quan là thái độ sống tích cực, tin vào tương lai tốt đẹp và xem khó khăn là cơ hội để học hỏi."],["Thư thái","Thư thái là khi bạn cảm thấy bình yên, không bị gò bó."],["Ngất ngây","Ngất ngây là khi bạn cảm thấy vui sướng khó tả trong lòng."],["Yêu mến","Yêu mến là một cảm xúc phức hợp giữa Vui Vẻ + Tin Tưởng"],["Chấp nhận","Chấp nhận là cảm xúc mở lòng đón nhận sự khác biệt, chưa vội phán xét điều gì hoặc ai đó."],["Ngưỡng mộ","Ngưỡng mộ là cảm xúc tôn trọng, mến phục ai đó vì phẩm chất, tài năng hoặc thành tích của họ."],["Khuất phục","Khuất phục là một cảm xúc phức hợp giữa Tin Tưởng và Sợ Hãi."],["E sợ","E sợ là cảm giác khi bạn lo sợ, đắn đo làm điều gì đó hoặc gặp ai đó."],["Khiếp sợ","Khiếp sợ là khi bạn rất sợ hãi, hoảng sợ đến mức run rẩy hoặc mất bình tĩnh."],["Kính sợ","Kính sợ là khi bạn cảm thấy choáng ngợp, rùng mình với ai đó hoặc điều gì đó."],["Xao nhãng","Xao nhãng là khi một điều gì đó lạ lẫm đột ngột làm bạn phân tâm."],["Kinh ngạc","Kinh ngạc là khi bạn đối mặt với điều bất ngờ, lạ lùng hoặc không thể tin vào mắt mình."],["Chối bỏ","Chối bỏ là khi chưa muốn tin hay chưa muốn đối diện với điều đột ngột xảy ra gây hụt hẫng, buồn bã."],["Trầm ngâm","Trầm ngâm là khi bạn im lặng, suy nghĩ nhiều về một chuyện đã hoặc đang xảy ra."],["Đau buồn","Đau buồn là khi cảm thấy khó chịu, buồn bực, sợ hãi nhưng chưa thể giải quyết được nó."],["Hối hận","Hối hận là khi bạn cảm thấy buồn và tiếc nuối về một lỗi lầm đã gây ra."],["Chán nản","Chán nản là khi bạn cảm thấy mệt mỏi, mất hứng thú với việc đang làm."],["Ghê tởm","Ghê tởm là khi bạn cảm thấy rất khó chịu khi nhìn, nghe hay tiếp xúc với điều gì đó."],["Khinh thường","Khinh thường là khi bạn xem nhẹ, đánh giá thấp giá trị, khả năng của người khác hoặc một sự việc."]]
-import {lift,pointGuide,stopPoint,setDrawCue,revealCard,cancelDraw,frame,enableGuide,guideAction,touchedGuide,boardHit,deckOrigin,toggleNumbers,rotateBoard,busy,lite,idleMotion,setDetail,warm} from './world.js'
+import {layCards,cardAt,announcing,lift,pointGuide,stopPoint,setDrawCue,revealCard,cancelDraw,frame,enableGuide,guideAction,touchedGuide,boardHit,deckOrigin,toggleNumbers,rotateBoard,busy,lite,idleMotion,setDetail,warm} from './world.js'
 import {createClock,installChat,notify} from './play.js'
 import {createBubbles} from './crew.js'
+import {drawnCards} from './table-cards.js'
 import {createPace} from './pace.js'
 import {createGuidebook} from './guidebook.js'
 const prompts=['ở trường học','với thầy cô','với bạn bè','ở nhà','với cha mẹ','với anh, chị, em','với ông bà','khi giúp đỡ ai đó','khi bạn làm điều sai','với nhóm bạn học','với người bạn thương yêu','trên mạng xã hội','trong chuyến đi chơi xa','khi làm việc nhóm','khi làm một việc tốt']
@@ -11,6 +12,7 @@ const prompts=['ở trường học','với thầy cô','với bạn bè','ở n
 const hues=[350,27,48,106,149,185,237,292,356,352,9,28,35,41,52,49,61,77,98,128,145,151,166,195,204,208,224,220,237,271,279,315]
 const feelingMoods='angry hope happy trust fear wow sad disgust angry angry angry hope hope happy happy happy happy trust trust fear fear fear fear wow wow sad sad sad sad sad disgust disgust'.split(' ')
 const $=id=>document.getElementById(id)
+const board=document.querySelector('canvas')
 let guideOn=false
 let redrawUntil=0
 function invalidate(){redrawUntil=performance.now()+950}
@@ -63,11 +65,14 @@ function crew(){
   return `<button class="${kind}" data-seat="${q.id}" data-a="${pick?picking.key+':'+q.id:'team'}" ${picking&&!pick?'disabled':''} aria-label="${label}"><span class="portrait">${face(q.id)}<i>${q.wallet}</i></span><b>${q.name}</b><small>${note}</small></button>`
  }).join('')+'</div>'
 }
-const card=(k,n,side='front')=>{
+const cardSrc=(k,n,side='front')=>{
  const path=`./print-assets/${k}${String(n).padStart(2,'0')}_${side}.webp`
- return `<img alt="${k==='emo'?feelings[n-1][0]:''}" src="${window.printCards?.[path]||path}">`
+ return window.printCards?.[path]||path
 }
-let s,roll,view=0,start=0,clean=false,notes=[],last=-100,reading=false,firstCard=0,overview=false,draft=''
+const card=(k,n,side='front')=>{
+ return `<img alt="${k==='emo'?feelings[n-1][0]:''}" src="${cardSrc(k,n,side)}">`
+}
+let s,roll,view=0,start=0,clean=false,notes=[],last=-100,reading=false,firstCard=0,page=0,draft=''
 let library=null,queued={},lastFace=[2,5]
 const deckNames={sit:'Tình huống',emo:'Cảm xúc',ref:'Phản tư',care:'Bí kíp tự ôm'}
 let numbers=true,orbit=null,dragged=false,introStart
@@ -104,12 +109,12 @@ function join(){
   }
   roll=null
   if(s.dice)lastFace=s.dice
-  if(changed){firstCard=0;overview=false;show('phase')}
+  if(changed){firstCard=page=0;show('phase')}
   else if(!reading){
    if(donors.length||Number.isInteger(reply))postpone()
    show()
   }
-  else if(s.phase==='emotion'&&shade.querySelector('.hand,.overview'))syncPicks()
+  else if(s.phase==='emotion'&&shade.querySelector('.feelings'))syncPicks()
   donors.forEach(flyContribution)
   if(!donors.length&&!fresh&&gain>0)notify('♥ +1 xu cho nhóm')
   if(!fresh&&Number.isInteger(reply))notify(s.players[reply].name+' gửi một cái ôm ♥')
@@ -117,52 +122,64 @@ function join(){
   offline=msg;roll=null;show();notify(msg)
  })
 }
-function tip(label){
- if(!label)return ''
- const k=s.phase,p=s.players[s.sender],actor=s.players[owner()]
+const signs={hand:'M9 12V5a1.6 1.6 0 0 1 3.2 0v5l5.2 1.2q2 .5 1.6 2.6L18 20h-7l-5-5.6q1-2 3-.4',heart:'M12 20C2 13 3 5 8 5q3 0 4 3 1-3 4-3c5 0 6 8-4 15Z',coin:'M12 3a9 9 0 1 0 .1 0M12 16.4c-5-3.6-4-7 -1.7-7q1.2 0 1.7 1.4.5-1.4 1.7-1.4c2.3 0 3.3 3.4-1.7 7Z'}
+// What the banner says in this step: who acts, what to do, and how to do it.
+function guidance(){
+ const k=s.phase,p=s.players[s.sender],act=owner(),mine=canAct(act)
+ if(roll||offline||network&&!room)return offline||network&&!room?{sign:'hand',title:offline||'Đang vào phòng…'}:null
+ const name=network&&act===me?'Bạn':s.players[act].name
+ const teller=network&&s.sender===me?'bạn':p.name
  const remaining=Math.max(0,s.target-s.health)
- const goal=R.readyToWin(s)?'Đủ xu rồi, các ví đều trống!':remaining?'Quỹ còn thiếu '+remaining+' xu.':'Đã đủ xu. Hãy góp hết xu trong ví để thắng.'
- const detail={
-  'journal-before':'Nhật ký chỉ mình bạn xem. Không muốn viết thì cứ bắt đầu nhé.',
-  'journal-after':'Bạn có thể ghi lại cảm xúc hoặc đi tiếp mà không viết.',
-  roles:'Chạm Xem vai để biết vai của từng bạn. '+p.name+' sẽ tung trước.',
-  shuffle:'Sau ô Thường, cả nhóm đổi vai. Chạm Xem vai để biết vai mới.',
-  roll:'Chạm một viên xúc xắc. Xu đi bằng tổng số chấm của cả hai viên.',
-  effect:R.TILE[s.tile]?.note,
-  silence:'Chạm mặt một bạn khác. Bạn ấy sẽ lắng nghe và không nói trong lượt này.',
-  healing:'Chọn một bạn để giúp bạn ấy nói lại, hoặc chọn Bỏ qua.',
-  care:s.carePicked?'Mở lại thẻ và làm theo hướng dẫn.':'Chạm mặt bạn hoặc Cả nhóm để mở Bí kíp tự ôm.',
-  situation:'Đọc thẻ, nhớ một chuyện của bạn rồi chọn cảm xúc.',
-  emotion:'Chọn một hoặc nhiều lá. Chạm lại để bỏ chọn.',
-  story:s.muted===p.id?'Cùng xem các cảm xúc đã chọn, không cần kể.':s.emotions.map(n=>feelings[n-1][0]).join(', ')+'. Nếu chưa muốn kể, chọn Bỏ qua.',
-  connector:'Hãy thử nói “Mình nghe bạn kể rằng…” rồi rút thẻ phản tư.',
-  reflection:'Nghe câu hỏi rồi tự nghĩ. Bạn không cần nói câu trả lời.',
-  responses:'Chạm mặt mình để gửi lời động viên. Mỗi bạn gửi một lần.',
-  deposit:'Mỗi người có thể góp 1 xu hoặc bỏ qua. '+goal,
-  gate:goal,round:'Bạn có thể viết nhật ký trước khi chuyển lượt cho '+s.players[(s.sender+1)%s.count].name+'.',
-  finish:goal
- }[k]
- const help=!canAct(actor.id)&&!['deposit','responses'].includes(k)?'Đến lượt '+actor.name+'. '+(k==='story'?'Hãy lắng nghe câu chuyện của bạn nhé.':'Bạn có thể chờ hoặc nhắn bạn ấy.'):detail
- return '<div class="hint">'+label+(help&&!roll?'<button class="tipControl" aria-label="Cách chơi bước này" aria-expanded="false">?</button><span class="tipText" hidden>'+help+'</span>':'')+'</div>'
+ const goal=R.readyToWin(s)?'Đủ xu rồi, các ví đều trống!':remaining?'Quỹ còn thiếu '+remaining+' xu.':'Đủ xu rồi. Góp hết xu trong ví để chiến thắng nhé.'
+ const say=(title,how='',more)=>({who:act,mine,title,how,...more})
+ const all=(sign,title,how,on=mine)=>({sign,title,how,mine:on})
+ switch(k){
+  case 'journal-before':return all('heart',s.turn===1?'Cùng góp '+s.target+' xu và làm trống các ví nhé!':'Tiếp theo là lượt '+p.name,'Muốn ghi lại cảm xúc thì mở Nhật ký, chỉ mình bạn xem.')
+  case 'journal-after':return all('heart',s.endRequested?'Đủ xu rồi! Xem kết quả nhé.':'Bạn thấy thế nào?','Ghi vào Nhật ký, hoặc đi tiếp mà không viết.')
+  case 'roles':case 'shuffle':return all('hand',network?'Bạn là '+R.ROLES[s.players[me].role]:k==='shuffle'?'Đã đổi vai trò!':'Mỗi bạn có một vai trò','Chạm Vai trò để xem bạn nào làm gì.')
+  case 'roll':return say(mine?name+' ơi, chạm xúc xắc nhé!':name+' tung xúc xắc','Xu đi bằng tổng hai viên.')
+  case 'effect':return say(R.TILE[s.tile].name+' · '+({normal:mine?'Chạm bộ bài đang sáng':'Chờ '+name+' rút thẻ',storm:s.lastLoss?'Quỹ chung mất 1 xu':'Quỹ trống, không mất xu',start:p.name+' nhận 1 xu',random:'Quản Trò làm thay 3 lượt',lucky:p.name+' nhận 1 xu',hug:'Chọn bạn rồi rút thẻ',rest:s.restPaid?p.name+' đã góp 1 xu':'Ví trống, nghỉ nhé'}[s.tile]||'Xem quỹ chung'))
+  case 'silence':return say(name+' chọn ai tạm im lặng','Bạn được chọn sẽ lắng nghe trong lượt này.')
+  case 'healing':return say(name+' giúp ai được nói lại?','Chọn một bạn đang im lặng, hoặc Bỏ qua.')
+  case 'care':
+   if(!s.carePicked)return say(name+' gửi cái ôm cho ai?','Chọn một bạn hoặc Cả nhóm.')
+   return say((s.careTarget==='group'?'Cả nhóm':s.players[s.careTarget].name)+' làm theo Bí kíp tự ôm','Chạm thẻ trên bàn để xem lại.')
+  case 'situation':return say(name+' đọc to thẻ tình huống','Nhớ một chuyện giống vậy, rồi chọn cảm xúc.')
+  case 'emotion':return say(name+' chọn cảm xúc của mình','Chọn một hoặc nhiều lá hợp với chuyện đó.')
+  case 'story':return s.muted===p.id?say(name+' đang im lặng','Cùng xem các thẻ đã chọn, không cần kể.'):say(name+' kể chuyện của mình',mine?'Chưa muốn kể thì chọn Bỏ qua. Chạm thẻ để xem lại.':'Hãy lắng nghe. Chạm thẻ trên bàn để xem lại.')
+  case 'connector':return say(name+' nhắc lại điều vừa nghe','“Mình nghe bạn kể rằng…”, rồi rút thẻ phản tư.')
+  case 'reflection':return say(name+' đọc to thẻ phản tư','Cả nhóm tự nghĩ câu trả lời, không cần nói ra.')
+  case 'responses':{
+   const left=s.players.some(q=>canAct(q.id)&&q.id!==s.sender&&q.id!==s.muted&&!s.responded.includes(q.id))
+   return left?all('heart','Động viên '+teller+' nhé!',network&&me!==room.host?'Chạm “Động viên bạn” để gửi một cái ôm.':'Chạm mặt mình để gửi một cái ôm.',true):all('heart','Cảm ơn cả nhóm!','Chờ sang bước góp xu nhé.')
+  }
+  case 'deposit':{
+   const open=s.players.some(q=>q.wallet>0&&!s.deposited.includes(q.id)),give=s.players.some(q=>canAct(q.id)&&q.wallet>0&&!s.deposited.includes(q.id))
+   if(R.readyToWin(s))return all('coin','Đủ xu rồi! Cả nhóm cùng về đích nhé!','')
+   if(!open)return all('coin','Cảm ơn cả nhóm!','Lượt này đã góp '+s.deposited.length+' xu. '+goal)
+   if(give)return all('coin','Góp 1 xu cho nhóm nhé!',(network&&me!==room.host?'Chạm mặt mình để góp.':'Chạm nút Góp dưới mặt mình.')+' '+goal,true)
+   return all('coin',s.deposited.includes(me)?'Bạn đã góp 1 xu!':'Ví bạn hết xu rồi','Cùng chờ các bạn nhé. '+goal,false)
+  }
+  case 'gate':return all('coin',R.readyToWin(s)?'Cả nhóm đủ xu rồi!':remaining?'Còn thiếu '+remaining+' xu, cùng đi tiếp!':'Còn xu trong ví, cùng đi tiếp!','')
+  case 'round':return all('hand','Sắp đến lượt '+s.players[(s.sender+1)%s.count].name,'')
+  case 'finish':return all('heart','Cả nhóm chiến thắng!','')
+ }
 }
-ui.addEventListener('click',e=>{
- const b=e.target.closest('.tipControl')
- if(!b)return
- b.nextElementSibling.hidden=!b.nextElementSibling.hidden
- if(guideOn&&!b.nextElementSibling.hidden)speak(buddyHint())
- b.setAttribute('aria-expanded',String(!b.nextElementSibling.hidden))
-})
+let said=''
+function coach(){
+ const g=clean?null:guidance(),box=$('say')
+ $('coach').classList.toggle('mine',!!g?.mine)
+ const html=g?'<span class="who">'+(g.sign?'<svg viewBox="0 0 24 24"><path d="'+signs[g.sign]+'"/></svg>':face(g.who))+'</span><span class="words"><b>'+g.title+'</b>'+(g.how?'<small>'+g.how+'</small>':'')+'</span>':''
+ if(html===said)return
+ said=html;box.innerHTML=html;box.hidden=!g
+ if(g&&idleMotion())$('coach').animate([{transform:'translateX(-50%) scale(.9)'},{transform:'translateX(-50%) scale(1.04)',offset:.6},{transform:'translateX(-50%)'}],{duration:340,easing:'ease-out'})
+}
 function contributions(row,main,mini){
  const active=q=>q.wallet>0&&!s.deposited.includes(q.id)
  const available=s.players.filter(active)
- const canGive=available.some(q=>canAct(q.id))
  const lead=canAct(owner())
- const hint=R.readyToWin(s)?'Đủ xu rồi! Cả nhóm cùng về đích nhé!':
-  !available.length?'Cảm ơn cả nhóm! Lượt này đã góp '+s.deposited.length+' xu.':
-  canGive?(network&&me!==room.host?'Chạm mặt mình để góp 1 xu':'Chạm mặt viền vàng để góp 1 xu'):
-  s.deposited.includes(me)?'Bạn đã góp 1 xu. Cùng chờ các bạn nhé!':network&&!s.players[me]?.wallet?'Ví bạn hết xu rồi. Cùng chờ các bạn nhé!':'Chờ các bạn góp xu'
  picking={key:'give',ids:available.filter(q=>canAct(q.id)).map(q=>q.id)}
- return row(hint,!lead?'':available.length&&!s.deposited.length?mini('Bỏ qua','next'):main(available.length?'Xong':'Tiếp tục'))
+ return row(!lead?'':available.length&&!s.deposited.length?mini('Bỏ qua','next'):main(available.length?'Xong':'Tiếp tục'))
 }
 function flyContribution(id){
  if(!idleMotion()||reading)return
@@ -200,45 +217,45 @@ function cheer(){
  cheered=won
 }
 function dock(p){
- const k=s.phase,act=owner(),myTurn=canAct(act),a=s.players[act]
- const row=(label,buttons,extra='')=>'<div class="dock">'+tip(label)+'<div class="choices">'+buttons+'</div>'+extra+'</div>'
+ const k=s.phase,act=owner(),myTurn=canAct(act)
+ const row=buttons=>'<div class="dock"><div class="choices">'+buttons+'</div></div>'
  const main=(t,key='next')=>btn(key,t,'cta')
  const mini=(t,key)=>btn(key,t,'miniAction')
  const chips=(key,filter)=>{picking={key,ids:s.players.filter(filter).map(q=>q.id)};return ''}
  picking=null
- if(offline||network&&!room)return row(offline||'Đang vào phòng…',offline?mini('Đổi phòng','changeRoom'):'')
- if(roll)return row('',main(roll.revealed?roll.dice.join(' + ')+' = '+roll.n:'Đang gieo…','go'))
+ if(offline||network&&!room)return row(offline?mini('Đổi phòng','changeRoom'):'')
+ if(roll)return row(main(roll.revealed?roll.dice.join(' + ')+' = '+roll.n:'Đang gieo…','go'))
  if(k==='deposit')return contributions(row,main,mini)
  if(k==='responses'){
   const eligible=q=>q.id!==s.sender&&q.id!==s.muted&&!s.responded.includes(q.id)
-  const choices=network&&me!==room.host?(eligible(s.players[me])?main('♥ Mình động viên','respond:'+me):''):chips('respond',q=>canAct(q.id)&&eligible(q))
-  return row(choices||picking?.ids.length?(network&&me!==room.host?'Động viên '+p.name+' nhé!':'Chạm mặt mình để động viên '+p.name):'Cảm ơn cả nhóm!',choices+(myTurn?mini('Đến bước góp xu','next'):''))
+  const choices=network&&me!==room.host?(eligible(s.players[me])?main('♥ Động viên bạn','respond:'+me):''):chips('respond',q=>canAct(q.id)&&eligible(q))
+  return row(choices+(myTurn?mini('Đến bước góp xu','next'):''))
  }
  if(!myTurn){
-  const info={roll:'tung xúc xắc',connector:'nhắc lại điều đã nghe',story:s.muted===p.id?'đang im lặng':'đang kể chuyện',effect:R.TILE[s.tile]?.name,care:'gửi cái ôm',healing:'giúp bạn',silence:'chọn bạn',emotion:'chọn cảm xúc',reflection:'đọc thẻ',situation:'đọc tình huống',gate:'kiểm tra xu chung',round:'khép lượt',finish:'xem kết quả'}
-  if(k.startsWith('journal'))return row('Bạn thấy thế nào?',mini('✎ Nhật ký','book'))
-  if(k==='roles'||k==='shuffle')return row('Bạn là '+R.ROLES[s.players[me].role],mini('Xem vai','team'))
-  return row(a.name+' · '+(info[k]||'đang chọn bước tiếp'),cards.includes(k)&&!(k==='care'&&!s.carePicked)?mini('Xem thẻ','go'):mini('Nhắn bạn','talk'))
+  if(k.startsWith('journal'))return row(mini('✎ Nhật ký','book'))
+  if(k==='roles'||k==='shuffle')return row(mini('Vai trò','team'))
+  return row(cards.includes(k)&&!(k==='care'&&!s.carePicked)?mini('Xem thẻ','go'):mini('Nhắn bạn','talk'))
  }
- if(k==='roll')return row(p.name+' ơi, chạm xúc xắc nhé!',main(svg('dice')+' Tung 2 xúc xắc','go'))
- if(k==='journal-before'||k==='journal-after')return row(k==='journal-after'?(s.endRequested?'Đủ xu rồi! Xem kết quả nhé.':'Bạn thấy thế nào?'):s.turn===1?'Cùng góp '+s.target+' xu và làm trống các ví nhé!':'Tiếp theo là lượt '+p.name,mini('✎ Nhật ký','book')+main(k==='journal-before'&&s.turn===1?'Bắt đầu':k==='journal-before'?'Đến lượt tung':s.endRequested?'Xem kết quả':'Đổi lượt'))
- if(k==='roles'||k==='shuffle')return row(network?'Bạn là '+R.ROLES[s.players[me].role]:k==='shuffle'?'Đã đổi vai!':'Cùng xem vai nhé',mini('Xem vai','team')+main('Sẵn sàng'))
+ if(k==='roll')return row(main(svg('dice')+' Tung 2 xúc xắc','go'))
+ if(k==='journal-before'||k==='journal-after')return row(mini('✎ Nhật ký','book')+main(k==='journal-before'&&s.turn===1?'Bắt đầu':k==='journal-before'?'Tiếp tục':s.endRequested?'Xem kết quả':'Sang lượt sau'))
+ if(k==='roles'||k==='shuffle')return row(mini('Vai trò','team')+main('Sẵn sàng'))
  if(k==='effect'){
   const next=R.route(s)[1]
-  const label={normal:'Rút thẻ tình huống',start:'Rút thẻ tình huống',random:'Rút thẻ tình huống',storm:next==='silence'?'Chọn bạn':'Rút thẻ tình huống',hug:'Chọn người nhận',rest:'Mở các ví',finish:'Xem đích',lucky:next==='healing'?'Giúp bạn':'Mở các ví'}
-  const info={normal:'Chạm bộ bài đang sáng',storm:s.lastLoss?'−1 xu chung':'Quỹ trống, giữ 0 xu',start:p.name+' nhận 1 xu',random:'Quản trò thay vai 3 lượt',lucky:p.name+' nhận 1 xu',hug:'Chọn bạn rồi rút thẻ',rest:s.restPaid?p.name+' đã góp 1 xu':'Ví trống, nghỉ nhé'}
-  return row(R.TILE[s.tile].name+(info[s.tile]?' · '+info[s.tile]:''),mini('Ô này làm gì?','rules:'+s.tile)+main(label[s.tile]))
+  const label={normal:'Rút thẻ tình huống',start:'Rút thẻ tình huống',random:'Rút thẻ tình huống',storm:next==='silence'?'Chọn bạn':'Rút thẻ tình huống',hug:'Chọn người nhận',rest:'Đến bước góp xu',finish:'Kiểm tra quỹ',lucky:next==='healing'?'Chọn bạn':'Đến bước góp xu'}
+  return row(mini('Ô này làm gì?','rules:'+s.tile)+main(label[s.tile]))
  }
  if(k==='silence'||k==='healing'||k==='care'&&!s.carePicked){
   const key=k==='care'?'recipient':k
-  return row(a.name+' · '+({silence:'Ai tạm im lặng?',healing:'Chữa giọng cho ai?',care:'Gửi cái ôm cho ai?'})[k],chips(key,q=>k!=='silence'||q.id!==act)+(k==='care'?mini('Cả nhóm','recipient:group'):k==='healing'?mini('Bỏ qua','next'):''))
+  return row(chips(key,q=>k!=='silence'||q.id!==act)+(k==='care'?mini('Cả nhóm','recipient:group'):k==='healing'?mini('Bỏ qua','next'):''))
  }
- if(k==='story')return row((s.muted===p.id?'Cùng xem thẻ':p.name+' kể chuyện của mình nhé')+' · '+s.emotions.slice(0,2).map(n=>feelings[n-1][0]).join(' · ')+(s.emotions.length>2?' +'+(s.emotions.length-2):''),mini('Bỏ qua','pass')+main(s.muted===p.id?'Đã xem':'Kể xong'))
- if(k==='connector')return row(a.name+' nhắc lại điều vừa nghe, rồi rút thẻ',main('Rút thẻ phản tư'))
- if(k==='round')return row('Sắp đến lượt '+s.players[(s.sender+1)%s.count].name,main('Khép lượt'))
- if(k==='gate')return row(R.readyToWin(s)?'Cả nhóm đủ xu rồi!' :s.health>=s.target?'Còn xu trong ví, cùng đi tiếp!':'Còn thiếu '+(s.target-s.health)+' xu, cùng đi tiếp!',main(R.readyToWin(s)?'Hoàn thành':'Rút thẻ tình huống'))
- if(k==='finish')return row('Cả nhóm thắng rồi!',main('Chơi lại',network?'restart':'room'))
- return row(a.name+' ơi, chạm bộ bài đang sáng',main(k==='emotion'?'Chọn cảm xúc':'Xem thẻ','go'))
+ if(k==='story')return row(mini('Bỏ qua','pass')+main(s.muted===p.id?'Đã xem':'Kể xong'))
+ if(k==='connector')return row(main('Rút thẻ phản tư'))
+ if(k==='round')return row(main('Kết thúc lượt'))
+ if(k==='gate')return row(main(R.readyToWin(s)?'Hoàn thành':'Rút thẻ tình huống'))
+ if(k==='finish')return row(main('Chơi lại',network?'restart':'room'))
+ if(k==='emotion')return row(main('Chọn cảm xúc','go'))
+ // The card is already on the table, so the main button moves on instead of opening it again.
+ return row(mini('Xem lại thẻ','go')+main({situation:'Chọn cảm xúc',reflection:'Nghĩ xong rồi',care:'Làm xong rồi'}[k]))
 }
 
 function reset(n){
@@ -247,14 +264,18 @@ function reset(n){
  queued={}
  s=R.create(n>=7?'full':'short',n);s.phase='journal-before';notes=[];roll=null;view=0
  clock.reset();chat.update(s,me,true)
- firstCard=0;overview=false;show()
+ firstCard=page=0;show()
 }
 let lastDraw
+const kinds={situation:'sit',emotion:'emo',story:'emo',reflection:'ref',care:'care'}
+window.cardAt=cardAt
+let peek=''
 let currentStep=''
 function show(m=''){
  const step=[s.session,s.turn,s.phase,s.carePicked,!!roll,m].join(':')
  if(step!==currentStep){postpone();currentStep=step}
  cancelDraw()
+ const closing=!m&&reading&&!library&&shade.querySelector('.turnCard img')?.getBoundingClientRect()
  library=null
  invalidate()
  $('guideTools').hidden=true
@@ -262,7 +283,8 @@ function show(m=''){
  document.body.dataset.phase=k;cheer()
  const direct=cards.includes(k)&&!(k==='care'&&!s.carePicked)
  if(m==='phase'&&!direct&&k!=='finish')m=''
- const cue=!m&&!roll&&canAct(owner())&&activeDeck()
+ // Once a card is out, the floating card glows instead of its deck.
+ const cue=!m&&!roll&&canAct(owner())&&!['situation','reflection'].includes(k)&&!(k==='care'&&s.carePicked)&&!(k==='emotion'&&s.emotions.length)&&activeDeck()
  setDrawCue(cue)
  if(!['situation','reflection','care'].includes(k))lastDraw=null
  reading=Boolean(m)
@@ -276,11 +298,15 @@ function show(m=''){
  $('tools').hidden=clean
  const actions=dock(p)
  ui.innerHTML=`<header><div class="row"><span class="coin logo">♥</span><div class="brand">EmCoin<small>ĐẢO TRAO GỬI</small></div>${roster()}</div>
- <button class="center health" data-a="team"><span class="heart">♥</span><div><div class="row" style="justify-content:space-between"><b>Xu chung</b>${s.health} / ${s.target}</div><div class="bar"><div style="width:${Math.min(100,s.health/s.target*100)}%"></div></div></div></button>
+ <button class="center health" data-a="team"><span class="heart">♥</span><div><div class="row" style="justify-content:space-between"><b>Quỹ chung</b>${s.health} / ${s.target}</div><div class="bar"><div style="width:${Math.min(100,s.health/s.target*100)}%"></div></div></div></button>
  <div class="row">${round('rules','Hướng dẫn')}${round('view',numbers?'Ẩn số trên ô':'Hiện số trên ô')}${round('book','Nhật ký')}${round('full','Toàn màn hình')}${round('menu','Menu')}</div></header>
  <footer>${crew()}${actions}</footer>`
  bubbles.place()
  shade.innerHTML=''
+ coach()
+ const drawn=roll?[]:drawnCards(s,hues)
+ layCards(drawn.map(c=>({...c,src:cardSrc(c.type,c.n)})),kinds[k],closing)
+ board.dataset.cards=drawn.map(c=>c.id).join()
  if(!m)return
  const panel=(title,body='',actions=btn('next','Tiếp tục','primary'),tag='Lượt '+s.turn+' · '+p.name)=>{
  const badge=m==='phase'&&['effect','connector','responses','round','finish','deposit'].includes(k)
@@ -302,11 +328,11 @@ function show(m=''){
   return
  }
  const autoButton=()=>btn('autoHelp',assist.checked&&!quiet?'Gợi ý tự động · Bật':'Gợi ý tự động · Tắt')
- if(m==='menu'&&network)return panel('Phòng '+code,text(room?room.online.length+' bạn đang chơi':'Đang kết nối…')+(me===room?.host?[15,30,45,60,90].map(v=>btn('limit:'+v,v+'s',v===clock.limit?'selected':'')).join(''):''),btn('invite','Mời bạn')+btn('changeRoom','Đổi phòng')+autoButton()+btn('guide',guideOn?'Ẩn bạn nhỏ':'Bật bạn nhỏ')+btn('close','Về bàn','primary'),'EmCoin')
- if(m==='menu')return panel('Đảo Trao Gửi',text('Thời gian mỗi bước sau khi tung xúc xắc')+'<div>'+[15,30,45,60,90].map(v=>btn('limit:'+v,v+'s',v===clock.limit?'selected':'')).join('')+'</div>'+text('Hết giờ sẽ bỏ qua thao tác chưa xác nhận. Thời lượng mới áp dụng từ bước sau.'),btn('room','Phòng mẫu')+btn('scenes','Xem cảnh')+autoButton()+btn('guide',guideOn?'Ẩn bạn nhỏ':'Bật bạn nhỏ 3D')+btn('clean','Ẩn giao diện')+btn('close','Chơi tiếp','primary'),'EmCoin')
- if(m==='room')return panel('Vòng tròn của mình',text('Chọn số người để bắt đầu ván mẫu mới.'),[5,6,7,8,9,10].map(n=>btn('new:'+n,(n>=7?'Đầy đủ':'Ngắn gọn')+' · '+n)).join(''),'EmCoin')
- if(m==='scenes')return panel('Chọn cảnh mẫu',text('Mở ván mẫu mới tại ô đã chọn.'),Object.entries(R.TILE).map(([i,t])=>btn('scene:'+i,t.name)).join('')+btn('final','Thắng chung','primary'),'EmCoin')
- if(m==='team')return panel('Vòng tròn của mình',text('Cùng góp '+s.target+' xu và làm trống các ví để thắng. Đã góp '+s.health+' xu.')+team(),btn('close','Về bàn','primary'),'Vai công khai')
+ if(m==='menu'&&network)return panel('Phòng '+code,text(room?room.online.length+' bạn đang chơi':'Đang kết nối…')+(me===room?.host?[15,30,45,60,90].map(v=>btn('limit:'+v,v+'s',v===clock.limit?'selected':'')).join(''):''),btn('invite','Mời bạn')+btn('changeRoom','Đổi phòng')+autoButton()+btn('guide',guideOn?'Ẩn bạn nhỏ':'Bật bạn nhỏ')+btn('close','Về bàn chơi','primary'),'EmCoin')
+ if(m==='menu')return panel('Đảo Trao Gửi',text('Thời gian mỗi bước sau khi tung xúc xắc')+'<div>'+[15,30,45,60,90].map(v=>btn('limit:'+v,v+'s',v===clock.limit?'selected':'')).join('')+'</div>'+text('Hết giờ, game tự sang bước tiếp theo. Thời gian mới tính từ bước sau.'),btn('room','Ván mới')+btn('scenes','Chơi thử từng ô')+autoButton()+btn('guide',guideOn?'Ẩn bạn nhỏ':'Bật bạn nhỏ 3D')+btn('clean','Ẩn giao diện')+btn('close','Chơi tiếp','primary'),'EmCoin')
+ if(m==='room')return panel('Chơi ván mới',text('Nhóm mình có mấy bạn?'),[5,6,7,8,9,10].map(n=>btn('new:'+n,n+' bạn · '+(n>=7?'Đầy đủ':'Ngắn gọn'))).join(''),'EmCoin')
+ if(m==='scenes')return panel('Chơi thử từng ô',text('Mở ván mới, bắt đầu ngay ở ô bạn chọn.'),Object.entries(R.TILE).map(([i,t])=>btn('scene:'+i,t.name)).join('')+btn('final','Chiến thắng','primary'),'EmCoin')
+ if(m==='team')return panel('Vai trò của từng bạn',team(),btn('close','Về bàn chơi','primary'),'Quỹ chung '+s.health+' / '+s.target+' xu')
  if(journal){
   panel('Nhật ký của mình','<div class="diary"><div class="diaryLog" role="log"></div><div class="diaryQuick">'+['Mình vui','Hơi lo','Nhẹ lòng hơn','Chưa biết nữa'].map(t=>'<button type="button">'+t+'</button>').join('')+'</div><form><input maxlength="600" autocomplete="off" enterkeyhint="send" placeholder="Viết cho mình…" aria-label="Viết nhật ký"><button>Ghi</button></form></div>',btn('close','Xong','primary'),'Chỉ mình bạn thấy · Mất khi tải lại trang')
   const log=shade.querySelector('.diaryLog'),form=shade.querySelector('.diary form'),el=form.querySelector('input')
@@ -333,9 +359,16 @@ function show(m=''){
   if(matchMedia('(pointer:fine)').matches)el.focus()
   return
  }
+ if(m==='cards'){
+  if(!drawn.length)return show()
+  shade.innerHTML=`<section class="spread">${btn('close','×','close')}<div class="heading">Các thẻ của lượt này<small>Chạm thẻ để lật.</small></div><div tabindex="0" aria-label="Các thẻ đã rút" class="hand rail story">${drawn.map(c=>'<div>'+card(c.type,c.n)+'</div>').join('')}</div><div class="actions">${btn('close','Về bàn chơi','primary')}</div></section>`
+  ;[...shade.querySelectorAll('.story>div')].forEach((slot,i)=>turnCard(slot,drawn[i].type,{rail:true}))
+  firstCard=Math.max(0,drawn.findIndex(c=>c.id===peek))
+  return setupRail(drawn.length)
+ }
  const idx=n=>(s.turn-1)%n+1
  if(['situation','reflection','care'].includes(k)){
-  const [title,type,count,label]={situation:['Thẻ tình huống','sit',15,'Chọn cảm xúc'],reflection:['Thẻ phản tư','ref',14,'Suy ngẫm riêng'],care:['Bí kíp tự ôm','care',15,'Đã thực hiện']}[k]
+  const [title,type,count,label]={situation:['Thẻ tình huống','sit',15,'Chọn cảm xúc'],reflection:['Thẻ phản tư','ref',14,'Nghĩ xong rồi'],care:['Bí kíp tự ôm','care',15,'Làm xong rồi']}[k]
   shade.classList.add('draw-card')
   spread(k==='care'?title+' · '+(s.careTarget==='group'?'Cả nhóm':s.players[s.careTarget].name):title,`<div class="heroCard">${card(type,s[k]??idx(count))}</div>`,btn('next',label+'　›','primary'))
   turnCard(shade.querySelector('.heroCard'),type)
@@ -346,29 +379,49 @@ function show(m=''){
  }
  if(k==='emotion'||k==='story'){
   const picking=k==='emotion',list=picking?R.MODES[s.mode].emotions:s.emotions
-  const all=picking&&overview
-  const hand=list.map(n=>{
-   const art=card('emo',n)
-   if(all)return btn('pick:'+n,art,'mini')
-   return picking?btn('pick:'+n,`<span class="expression">${art}</span><strong>${feelings[n-1][0]}</strong><span class="meaning">${feelings[n-1][1]}</span>`,s.emotions.includes(n)?'chosen':''):`<div>${art}</div>`
-  }).join('')
-  const body=`<div tabindex="0" aria-label="Thẻ cảm xúc" class="${all?'overview':'hand rail'+(picking?'':' story')}">${hand}</div>`
-  const actions=btn('pass','Bỏ qua')+(picking?btn('next','Kể chuyện ('+s.emotions.length+')','primary'):s.muted===s.sender?btn('next','Tiếp tục'):btn('next','Đã kể xong','primary'))
-  spread(picking?'Bạn cảm thấy thế nào?':s.muted===s.sender?p.name+' đang im lặng · Cùng xem thẻ':'Câu chuyện của '+p.name,body,actions,picking?btn('overview',all?'Vuốt ngang':'Xem tất cả','seeAll'):'')
-  if(picking)syncPicks()
-  else for(const slot of shade.querySelectorAll('.story>div'))turnCard(slot,'emo',{rail:true})
-  if(!all)setupRail(list.length)
+  // Big cards, four at a time; one tap on an arrow brings the next four.
+  const arrow=(step,name,d)=>`<button class="turn" data-a="page:${step}" aria-label="${name}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></button>`
+  const body=picking
+   ?`<div class="picker">${arrow(-1,'Các thẻ trước','M15 4 7 12l8 8')}<div class="feelings" aria-label="Thẻ cảm xúc">${list.map(n=>btn('pick:'+n,`<span class="expression">${card('emo',n)}</span><strong>${feelings[n-1][0]}</strong><span class="meaning">${feelings[n-1][1]}</span>`)).join('')}</div>${arrow(1,'Các thẻ tiếp theo','M9 4l8 8-8 8')}<div class="dots">${Array.from({length:Math.ceil(list.length/4)},(_,i)=>`<button data-a="group:${i}" aria-label="Nhóm thẻ ${i+1}"><i></i></button>`).join('')}</div></div>`
+   :`<div tabindex="0" aria-label="Thẻ cảm xúc" class="hand rail story">${list.map(n=>'<div>'+card('emo',n)+'</div>').join('')}</div>`
+  const actions=btn('pass','Bỏ qua')+(picking?btn('next','Kể chuyện','primary'):s.muted===s.sender?btn('next','Tiếp tục'):btn('next','Kể xong','primary'))
+  spread(picking?'Bạn cảm thấy thế nào?':s.muted===s.sender?p.name+' đang im lặng · Cùng xem thẻ':'Câu chuyện của '+p.name,body,actions)
+  if(picking){syncPicks();turnPage(0);swipe()}
+  else{
+   for(const slot of shade.querySelectorAll('.story>div'))turnCard(slot,'emo',{rail:true})
+   setupRail(list.length)
+  }
   return
  }
- if(k==='finish')return panel('Cả nhóm thắng rồi!',text('♥　'+s.health+' xu chung'),network&&me!==room.host?btn('close','Về bàn'):btn(network?'restart':'room','Chơi lại','primary'),'Đảo Trao Gửi')
+ if(k==='finish')return panel('Cả nhóm chiến thắng!',text('♥　'+'Quỹ chung có '+s.health+' xu'),network&&me!==room.host?btn('close','Về bàn chơi'):btn(network?'restart':'room','Chơi lại','primary'),'Đảo Trao Gửi')
 }
-function spread(title,art,actions,counter=''){
- if(network&&!canAct(owner())){actions=btn('close','Về bàn');title=s.players[owner()].name+' · '+(s.phase==='emotion'?'Chọn cảm xúc':title)}
- const hint=s.phase==='situation'?s.players[s.sender].name+' đọc thẻ rồi chọn cảm xúc.':s.phase==='care'?'Cùng làm theo thẻ rồi bấm Đã thực hiện.':s.phase==='emotion'?'Nhớ lại một tình huống '+prompts[(s.situation??(s.turn-1)%15+1)-1]+'. Chọn một hoặc nhiều lá.':s.phase==='reflection'?s.players[R.actor(s,'opener')].name+' đọc thẻ. Bạn có thể giữ câu trả lời cho riêng mình.':''
- shade.innerHTML=`<section class="spread">${btn("close","×","close")}<div class="heading">${title}${hint?'<small>'+hint+'</small>':''}</div>${art}<div class="actions">${counter?'<b>'+counter+'</b>':''}${actions}</div></section>`
+// Which four feelings are on screen. The last group leads back to the first.
+function turnPage(step,to=page+step){
+ const all=[...shade.querySelectorAll('.feelings button')],dots=[...shade.querySelectorAll('.dots button')]
+ if(!all.length)return
+ page=(to+dots.length)%dots.length
+ all.forEach((b,i)=>b.hidden=Math.floor(i/4)!==page)
+ dots.forEach((d,i)=>d.setAttribute('aria-current',i===page))
+ if(step&&idleMotion())shade.querySelector('.feelings').animate([{transform:'translateX('+step*9+'%)',opacity:.2},{transform:'none',opacity:1}],{duration:200,easing:'ease-out'})
+}
+function swipe(){
+ const area=shade.querySelector('.picker');let from=null,moved=false
+ area.onpointerdown=e=>{from=e.clientX;moved=false}
+ area.onpointerup=e=>{
+  const dx=e.clientX-from
+  if(from!==null&&Math.abs(dx)>45){moved=true;turnPage(dx<0?1:-1)}
+  from=null
+ }
+ area.onpointercancel=()=>from=null
+ area.addEventListener('click',e=>{if(moved&&e.detail)e.stopPropagation();moved=false},true)
+}
+function spread(title,art,actions){
+ if(network&&!canAct(owner())){actions=btn('close','Về bàn chơi');title=s.players[owner()].name+' · '+(s.phase==='emotion'?'Chọn cảm xúc':title)}
+ const hint=s.phase==='situation'?s.players[s.sender].name+' đọc thẻ rồi chọn cảm xúc.':s.phase==='care'?'Cùng làm theo thẻ rồi chạm Làm xong rồi.':s.phase==='emotion'?'Nhớ lại một tình huống '+prompts[(s.situation??(s.turn-1)%15+1)-1]+'. Chọn một hoặc nhiều thẻ.':s.phase==='reflection'?s.players[R.actor(s,'opener')].name+' đọc thẻ. Bạn có thể giữ câu trả lời cho riêng mình.':''
+ shade.innerHTML=`<section class="spread">${btn("close","×","close")}<div class="heading">${title}${hint?'<small>'+hint+'</small>':''}</div>${art}<div class="actions">${actions}</div></section>`
 }
 function setupRail(count){
- const rail=shade.querySelector('.rail'),toggle=shade.querySelector('.seeAll')
+ const rail=shade.querySelector('.rail')
  const step=()=>rail.children[1]?.offsetLeft-rail.children[0]?.offsetLeft||1
  if(count<2)return
  rail.scrollLeft=firstCard*step()
@@ -376,7 +429,6 @@ function setupRail(count){
   if(!rail.isConnected)return
   const stride=step()
   firstCard=Math.max(0,Math.round(rail.scrollLeft/stride))
-  if(toggle)toggle.textContent=(firstCard+1)+'–'+Math.min(firstCard+3,count)+' / '+count+' · Xem tất cả'
  }
  rail.onscroll=update
  update()
@@ -406,24 +458,24 @@ function syncPicks(){
  for(const b of shade.querySelectorAll('[data-a^="pick:"]')){
   const id=+b.dataset.a.split(':')[1],on=s.emotions.includes(id)
   b.style.setProperty('--hue',hues[id-1])
-  b.classList.toggle('long',feelings[id-1][1].length>80)
   if(on&&b.getAttribute('aria-pressed')==='false'&&idleMotion()){
    b.animate(['perspective(70vh) rotateY(0deg)','perspective(70vh) rotateY(-22deg) rotateX(6deg)','perspective(70vh) rotateY(7deg)','none'].map(transform=>({transform})),{duration:430,easing:'ease-out'})
   }
   b.classList.toggle('chosen',on);b.setAttribute('aria-pressed',on)
  }
+ shade.querySelectorAll('.dots button').forEach((d,i)=>d.classList.toggle('has',R.MODES[s.mode].emotions.slice(i*4,i*4+4).some(n=>s.emotions.includes(n))))
  const next=shade.querySelector('[data-a="next"]')
  if(!next)return
- next.disabled=!s.emotions.length;next.textContent='Kể chuyện ('+s.emotions.length+')'
+ next.disabled=!s.emotions.length;next.textContent='Kể chuyện'+(s.emotions.length?' ('+s.emotions.length+')':'')
 }
 function advance(){
- firstCard=0;overview=false
+ firstCard=page=0
  if(s.phase==='roll')return
  R.next(s)
  if(s.phase==='emotion'&&queued.emo){
   s.emotions=[queued.emo]
   reactToCard(queued.emo,true)
-  firstCard=Math.max(0,R.MODES[s.mode].emotions.indexOf(queued.emo)-1)
+  page=Math.floor(R.MODES[s.mode].emotions.indexOf(queued.emo)/4)
   delete queued.emo
  }
  if(s.phase==='roll')notify('Lượt '+s.turn+' · '+s.players[s.sender].name)
@@ -441,7 +493,7 @@ function play(dice){
  roll={dice,n:dice[0]+dice[1],age:0,from:lastFace};lastFace=dice;start=performance.now()/1000;view=0;show()
 }
 document.addEventListener('click',async e=>{
- if(clean){clean=false;ui.style.display='';return}
+ if(clean){clean=false;ui.style.display='';return show()}
  const a=e.target.closest('button')?.dataset.a
  if(!a||roll||clock.update())return
  const [key,val]=a.split(':'),n=+val
@@ -457,6 +509,8 @@ document.addEventListener('click',async e=>{
  }
  if(key==='talk'){if(reading)show();if($('chat').hidden)$('openChat').click();return}
  if(key==='go')return s.phase==='roll'?rollPair():show('phase')
+ if(key==='page')return turnPage(n)
+ if(key==='group')return turnPage(Math.sign(n-page),n)
  if(network&&['next','give','pass','pick','recipient','respond','silence','healing','restart','limit'].includes(key)){
   if(key==='limit')show()
   return link?.move(key,val==='group'?'group':n)
@@ -498,7 +552,6 @@ document.addEventListener('click',async e=>{
   return
  }
  if(key==='hideTools'){$('guideTools').hidden=true;return}
- if(key==='overview'){overview=!overview;return show('phase')}
  if(key==='new')return reset(n)
  if(key==='scene'){if(clock.observing)return notify('Một người khác đang thực hiện lượt này');reset(s.count);R.setScenario(s,val);return play([1,1])}
  if(key==='final'){s=R.prepareFinale(s.mode,s.count);notes=[];queued={};clock.reset();chat.update(s,me,true);return show('phase')}
@@ -512,7 +565,7 @@ document.addEventListener('click',async e=>{
   return show('phase')
  }
  if(key==='recipient'){s.carePicked=true;s.careTarget=val==='group'?'group':n;return show('phase')}
- if(key==='give'){if(!R.donate(s,n))return notify(s.deposited.includes(n)?'Bạn đã góp trong lượt này':'Ví đã hết EmCoin');show('phase');return flyContribution(n)}
+ if(key==='give'){if(!R.donate(s,n))return notify(s.deposited.includes(n)?'Bạn đã góp trong lượt này':'Ví đã hết xu');show('phase');return flyContribution(n)}
  if(key==='silence'||key==='healing'){if(R[key==='silence'?'silence':'heal'](s,n))advance();return}
  if(key==='pass'){s.story=s.muted===s.sender?'muted':'pass';if(s.phase==='emotion')s.phase='story';return advance()}
  if(key==='next')return advance()
@@ -633,7 +686,6 @@ function inspectCard(n){
  }
 }
 shade.addEventListener('click',e=>{if(library&&e.target===shade)closeDeck()})
-const board=document.querySelector('canvas')
 const fingers=new Map()
 function span(){
  const [a,b]=fingers.values()
@@ -743,6 +795,7 @@ board.onclick=e=>{
  if(hit==='die'&&!clock.update())return rollPair()
  if(hit==='coin'&&s.phase==='deposit')return ui.querySelector('.purse.wallet')?.focus()
  if(hit==='coin')return notify('Coin Trao Gửi · Ô '+s.position)
+ if(String(hit).startsWith('seen:')){peek=hit.slice(5);return show(peek.startsWith(kinds[s.phase])?'phase':'cards')}
  if(hit==='table'||typeof hit==='string')return
  if(typeof hit==='object'){
   if(hit.type===activeDeck()&&s.phase==='care'&&!s.carePicked)return notify('Chọn bạn nhận cái ôm nhé')
@@ -820,7 +873,7 @@ function buddyHint(){
  if(waiting)return s.players[owner()].name+' đang chơi. Cùng lắng nghe nhé!'
  const options={
   effect:R.route(s)[1]==='situation'?['Chạm chồng bài sáng để rút một lá.','Đọc thẻ rồi nhớ một câu chuyện nhé!']:null,
-  roles:['Chạm Xem vai để tìm tên mình nhé!','Khi mọi người đã sẵn sàng, mình cùng tung xúc xắc.'],
+  roles:['Chạm Vai trò để tìm tên mình nhé!','Khi mọi người đã sẵn sàng, mình cùng tung xúc xắc.'],
   roll:['Chạm xúc xắc nhé, '+p.name+'!','Tung hai viên rồi cùng đếm nào!'],
   story:s.muted===p.id?['Cùng lắng nghe nhé!']:['Bạn có thể bắt đầu bằng “Mình thấy…”','Chưa muốn kể thì bỏ qua nhé!'],
   connector:['Thử nói “Mình nghe bạn kể…”','Nhắc lại một điều bạn nhớ nhé!'],
@@ -832,7 +885,7 @@ function buddyHint(){
   hintsShown[k]=(index+1)%options.length
   return options[index]
  }
- return ui.querySelector('.hint')?.firstChild?.textContent||'Mình cùng chơi nhé!'
+ return $('say').querySelector('b')?.textContent||'Mình cùng chơi nhé!'
 }
 $('speak').onclick=()=>{guideAction('mood','wave');speak(buddyHint())}
 document.addEventListener('keydown',e=>{
@@ -872,7 +925,8 @@ function idleHelp(ms){
   target=network?ui.querySelector('.purse.wallet:enabled'):ui.querySelector('.purse:enabled')&&ui.querySelector('.crew')
  }else if(k==='responses'||k==='silence'||k==='healing'||k==='care'&&!s.carePicked){
   target=ui.querySelector('.crew:has(.pick)')||ui.querySelector('[data-a^="respond:"]')
- }else if(activeDeck())target=activeDeck()
+ }else if(['situation','reflection','care'].includes(k))target=ui.querySelector('.choices .cta')
+ else if(activeDeck())target=activeDeck()
  else if(['journal-before','roles','effect','round','shuffle','gate','journal-after'].includes(k))target=ui.querySelector('.choices .cta')
  if(!target||!pointGuide(target,ms/1000,outfit))return
  helped=id;cooldown=ms+22000
@@ -906,6 +960,7 @@ function tick(ms){
   if(roll.age>=R.timing.land&&!roll.revealed){roll.revealed=true;show()}
   if(!network&&roll.age>R.rollSeconds(roll.n)){R.roll(s,roll.dice);roll=null;R.invariant(s);show('phase')}
  }
+ document.body.classList.toggle('landing',announcing())
  frame(ms/1000,s.position,roll,view,false,reading&&!library&&!shade.classList.contains('draw-card'),s.dice||lastFace,age)
 
 }

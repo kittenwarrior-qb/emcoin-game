@@ -1,6 +1,6 @@
 import {network} from './room.js'
 const $=id=>document.getElementById(id)
-const phases={situation:'Tình huống',connector:'Kết nối',responses:'Phản hồi',healing:'Chữa giọng',care:'Tự ôm',emotion:'Cảm xúc',story:'Kể chuyện',reflection:'Lắng nghe',deposit:'Góp Coin',gate:'Về đích'}
+const phases={situation:'Tình huống',connector:'Kết nối',responses:'Phản hồi',healing:'Chữa lành',care:'Tự ôm',emotion:'Cảm xúc',story:'Kể chuyện',reflection:'Lắng nghe',deposit:'Góp xu',gate:'Về đích'}
 let timer
 export function notify(message){
  $('notice').textContent=message

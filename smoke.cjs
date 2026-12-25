@@ -39,8 +39,8 @@ const url=file=>pathToFileURL(path.resolve(file)).href
   await click('next');await click('next')
   await p.evaluate(()=>{Math.random=()=>.999})
   await click('go');await phase('effect')
-  console.log(await p.locator('.dock').innerText())
-  assert.match(await p.locator('.dock').innerText(),/Ô Thường/)
+  console.log(await p.locator('#say').innerText())
+  assert.match(await p.locator('#say').innerText(),/Ô Thường/)
   for(const k of ['situation','emotion']){await click('next');await phase(k)}
   await click('pick:1');await click('next');await phase('story')
   for(const k of ['connector','reflection','responses','deposit']){await click('next');await phase(k)}
