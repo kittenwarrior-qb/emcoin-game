@@ -1,6 +1,6 @@
 import {turnCard} from './turn-card.js'
 const feelings=[["Giận dữ","Giận dữ là cảm xúc khi bạn cảm thấy bị tổn thương, bất mãn hoặc thất vọng."],["Mong đợi","Mong đợi là hi vọng điều gì đó tích cực sẽ đến với bạn."],["Vui vẻ","Vui vẻ là khi bạn cảm thấy thoải mái, hào hứng."],["Tin tưởng","Tin tưởng là cảm xúc an tâm khi đặt niềm tin vào ai đó."],["Sợ hãi","Sợ hãi là khi bạn thấy có điều gì đó nguy hiểm hoặc có thể làm bạn tổn thương."],["Bất ngờ","Bất ngờ là khi có chuyện xảy ra mà bạn không hề nghĩ đến trước đó."],["Buồn bã","Buồn bã là khi bạn thấy không vui, vì điều gì đó không như mong muốn."],["Chán ghét","Chán ghét là khi bạn cảm thấy không thích, muốn tránh ai hoặc điều gì đó."],["Bực bội","Bực bội là khi bạn cảm thấy khó chịu vì chuyện gì đó mà không làm gì được."],["Thịnh nộ","Thịnh nộ là sự giận dữ tột độ, bạn cảm thấy khó kiểm soát được."],["Hung hăng","Hung hăng là cơn tức giận có sự chuẩn bị trước để sẵn sàng tấn công."],["Hứng thú","Hứng thú là khi bạn cảm thấy hào hứng, thích thú và muốn khám phá."],["Cảnh giác","Cảnh giác là khi bạn tập trung, đề phòng vì có thể có gì đó bất ngờ xảy ra."],["Lạc quan","Lạc quan là thái độ sống tích cực, tin vào tương lai tốt đẹp và xem khó khăn là cơ hội để học hỏi."],["Thư thái","Thư thái là khi bạn cảm thấy bình yên, không bị gò bó."],["Ngất ngây","Ngất ngây là khi bạn cảm thấy vui sướng khó tả trong lòng."],["Yêu mến","Yêu mến là một cảm xúc phức hợp giữa Vui Vẻ + Tin Tưởng"],["Chấp nhận","Chấp nhận là cảm xúc mở lòng đón nhận sự khác biệt, chưa vội phán xét điều gì hoặc ai đó."],["Ngưỡng mộ","Ngưỡng mộ là cảm xúc tôn trọng, mến phục ai đó vì phẩm chất, tài năng hoặc thành tích của họ."],["Khuất phục","Khuất phục là một cảm xúc phức hợp giữa Tin Tưởng và Sợ Hãi."],["E sợ","E sợ là cảm giác khi bạn lo sợ, đắn đo làm điều gì đó hoặc gặp ai đó."],["Khiếp sợ","Khiếp sợ là khi bạn rất sợ hãi, hoảng sợ đến mức run rẩy hoặc mất bình tĩnh."],["Kính sợ","Kính sợ là khi bạn cảm thấy choáng ngợp, rùng mình với ai đó hoặc điều gì đó."],["Xao nhãng","Xao nhãng là khi một điều gì đó lạ lẫm đột ngột làm bạn phân tâm."],["Kinh ngạc","Kinh ngạc là khi bạn đối mặt với điều bất ngờ, lạ lùng hoặc không thể tin vào mắt mình."],["Chối bỏ","Chối bỏ là khi chưa muốn tin hay chưa muốn đối diện với điều đột ngột xảy ra gây hụt hẫng, buồn bã."],["Trầm ngâm","Trầm ngâm là khi bạn im lặng, suy nghĩ nhiều về một chuyện đã hoặc đang xảy ra."],["Đau buồn","Đau buồn là khi cảm thấy khó chịu, buồn bực, sợ hãi nhưng chưa thể giải quyết được nó."],["Hối hận","Hối hận là khi bạn cảm thấy buồn và tiếc nuối về một lỗi lầm đã gây ra."],["Chán nản","Chán nản là khi bạn cảm thấy mệt mỏi, mất hứng thú với việc đang làm."],["Ghê tởm","Ghê tởm là khi bạn cảm thấy rất khó chịu khi nhìn, nghe hay tiếp xúc với điều gì đó."],["Khinh thường","Khinh thường là khi bạn xem nhẹ, đánh giá thấp giá trị, khả năng của người khác hoặc một sự việc."]]
-import {setDrawCue,revealCard,cancelDraw,frame,enableGuide,guideAction,touchedGuide,boardHit,deckOrigin,toggleNumbers,rotateBoard,busy,lite,idleMotion} from './world.js'
+import {pointGuide,stopPoint,setDrawCue,revealCard,cancelDraw,frame,enableGuide,guideAction,touchedGuide,boardHit,deckOrigin,toggleNumbers,rotateBoard,busy,lite,idleMotion} from './world.js'
 import {createClock,installChat,notify} from './play.js'
 const prompts=['ở trường học','với thầy cô','với bạn bè','ở nhà','với cha mẹ','với anh, chị, em','với ông bà','khi giúp đỡ ai đó','khi bạn làm điều sai','với nhóm bạn học','với người bạn thương yêu','trên mạng xã hội','trong chuyến đi chơi xa','khi làm việc nhóm','khi làm một việc tốt']
 // One of the guide's eight feelings for each of the 32 cards, in card order.
@@ -25,6 +25,7 @@ const clock=createClock(()=>{
 const chat=installChat(message=>speak(message),text=>link?.say(text))
 function speak(message){
  if(!guideOn)return
+ postpone()
  guideAction('talk',message)
 }
 const R=window.EmCoinRules,ui=document.querySelector('#ui'),shade=document.querySelector('#shade')
@@ -82,7 +83,10 @@ function join(){
   roll=null
   if(s.dice)lastFace=s.dice
   if(changed){firstCard=0;overview=false;show('phase')}
-  else if(!reading)show()
+  else if(!reading){
+   if(donors.length||Number.isInteger(reply))postpone()
+   show()
+  }
   else if(s.phase==='emotion'&&shade.querySelector('.hand,.overview'))syncPicks()
   donors.forEach(flyContribution)
   if(!donors.length&&!fresh&&gain>0)notify('♥ +1 xu cho nhóm')
@@ -207,6 +211,7 @@ function dock(p){
 }
 
 function reset(n){
+ helped='';lastReply='';cooldown=0;postpone()
  lastFace=[2,5]
  queued={}
  s=R.create(n>=7?'full':'short',n);s.phase='journal-before';notes={};roll=null;view=0
@@ -214,7 +219,10 @@ function reset(n){
  firstCard=0;overview=false;show()
 }
 let lastDraw
+let currentStep=''
 function show(m=''){
+ const step=[s.session,s.turn,s.phase,s.carePicked,!!roll,m].join(':')
+ if(step!==currentStep){postpone();currentStep=step}
  cancelDraw()
  library=null
  invalidate()
@@ -262,8 +270,9 @@ function show(m=''){
   }
   return
  }
- if(m==='menu'&&network)return panel('Phòng '+code,text(room?room.online.length+' bạn đang chơi':'Đang kết nối…')+(me===room?.host?[15,30,45,60,90].map(v=>btn('limit:'+v,v+'s',v===clock.limit?'selected':'')).join(''):''),btn('invite','Mời bạn')+btn('changeRoom','Đổi phòng')+btn('guide',guideOn?'Ẩn bạn nhỏ':'Bật bạn nhỏ')+btn('close','Về bàn','primary'),'EmCoin')
- if(m==='menu')return panel('Đảo Trao Gửi',text('Thời gian mỗi bước sau khi tung xúc xắc')+'<div>'+[15,30,45,60,90].map(v=>btn('limit:'+v,v+'s',v===clock.limit?'selected':'')).join('')+'</div>'+text('Hết giờ sẽ bỏ qua thao tác chưa xác nhận. Thời lượng mới áp dụng từ bước sau.'),btn('room','Phòng mẫu')+btn('scenes','Xem cảnh')+btn('guide',guideOn?'Ẩn bạn nhỏ':'Bật bạn nhỏ 3D')+btn('clean','Ẩn giao diện')+btn('close','Chơi tiếp','primary'),'EmCoin')
+ const autoButton=()=>btn('autoHelp',assist.checked&&!quiet?'Gợi ý tự động · Bật':'Gợi ý tự động · Tắt')
+ if(m==='menu'&&network)return panel('Phòng '+code,text(room?room.online.length+' bạn đang chơi':'Đang kết nối…')+(me===room?.host?[15,30,45,60,90].map(v=>btn('limit:'+v,v+'s',v===clock.limit?'selected':'')).join(''):''),btn('invite','Mời bạn')+btn('changeRoom','Đổi phòng')+autoButton()+btn('guide',guideOn?'Ẩn bạn nhỏ':'Bật bạn nhỏ')+btn('close','Về bàn','primary'),'EmCoin')
+ if(m==='menu')return panel('Đảo Trao Gửi',text('Thời gian mỗi bước sau khi tung xúc xắc')+'<div>'+[15,30,45,60,90].map(v=>btn('limit:'+v,v+'s',v===clock.limit?'selected':'')).join('')+'</div>'+text('Hết giờ sẽ bỏ qua thao tác chưa xác nhận. Thời lượng mới áp dụng từ bước sau.'),btn('room','Phòng mẫu')+btn('scenes','Xem cảnh')+autoButton()+btn('guide',guideOn?'Ẩn bạn nhỏ':'Bật bạn nhỏ 3D')+btn('clean','Ẩn giao diện')+btn('close','Chơi tiếp','primary'),'EmCoin')
  if(m==='room')return panel('Vòng tròn của mình',text('Chọn số người để bắt đầu ván mẫu mới.'),[5,6,7,8,9,10].map(n=>btn('new:'+n,(n>=7?'Đầy đủ':'Ngắn gọn')+' · '+n)).join(''),'EmCoin')
  if(m==='scenes')return panel('Chọn cảnh mẫu',text('Mở ván mẫu mới tại ô đã chọn.'),Object.entries(R.TILE).map(([i,t])=>btn('scene:'+i,t.name)).join('')+btn('final','Thắng chung','primary'),'EmCoin')
  if(m==='team')return panel('Vòng tròn của mình',text('Cùng góp '+s.target+' xu và làm trống các ví để thắng. Đã góp '+s.health+' xu.')+team(),btn('close','Về bàn','primary'),'Vai công khai')
@@ -412,8 +421,16 @@ document.addEventListener('click',async e=>{
  if(key==='clean'){clean=true;ui.style.display='none';return show()}
  if(key==='close')return library?closeDeck():show()
  if(key==='limit'){clock.set(n);return show('menu')}
+ if(key==='autoHelp'){
+  assist.checked=quiet||!assist.checked;quiet=false
+  assist.onchange()
+  return show('menu')
+ }
  if(key==='guide'){
-  guideOn=enableGuide()
+  const wanted=!guideOn
+  stopPoint(performance.now()/1000,true)
+  guideOn=enableGuide(wanted)
+  quiet=!guideOn
   show();if(guideOn){wear(outfit.skin,outfit.color,false);speak('Chào bạn! Mình chơi cùng nhé!');notify('Chạm hai lần để mở tùy chọn · Kéo để di chuyển')}
   return
  }
@@ -669,11 +686,15 @@ $('guideTools').addEventListener('click',e=>{
 $('tint').oninput=e=>guideAction('tint',e.target.value)
 $('tint').onchange=e=>wear(outfit.skin,e.target.value)
 $('original').onclick=()=>wear('sprout','#59debd')
+let lastReply=''
 function reactToCard(n){
  const mood=feelingMoods[n-1]
  $('mood').value=mood
  if(!guideOn)return
  guideAction('mood',mood)
+ const key=[s.session,s.turn].join(':')
+ if(key===lastReply||$('speech'))return
+ lastReply=key
  const replies={happy:'Điều gì khiến bạn mỉm cười?',trust:'Có ai bên bạn lúc ấy không?',hope:'Bạn đã mong điều gì?',wow:'Có gì khiến bạn bất ngờ thế?',sad:'Mình ở đây, cứ từ từ nhé.',angry:'Mình cùng thở chậm một chút nhé.',fear:'Bạn có thể chỉ nghe thôi nhé.',disgust:'Không thích cũng không sao.'}
  speak(replies[mood]||feelings[n-1][0])
 }
@@ -706,6 +727,41 @@ document.addEventListener('keydown',e=>{
  else if(library){if(!library.closing&&!shade.querySelector('.preview').hidden)inspectCard(0);else closeDeck()}
  else if(reading)show()
 })
+// Inactivity is only a cue to point. Never advance the turn or choose for a player.
+const assist=$('autoGuide')
+try{assist.checked=localStorage.getItem('emcoin:autoGuide')!=='off'}catch{}
+let helpAfter=performance.now()+8000,cooldown=0,helped='',quiet=false,held=false
+function postpone(){
+ const now=performance.now()
+ helpAfter=now+8000
+ stopPoint(now/1000)
+}
+assist.onchange=()=>{
+ postpone()
+ try{localStorage.setItem('emcoin:autoGuide',assist.checked?'on':'off')}catch{}
+}
+board.addEventListener('guideadopt',()=>{guideOn=true;wear(outfit.skin,outfit.color,false)})
+document.addEventListener('pointerdown',()=>{held=true;postpone()},true)
+for(const type of ['pointerup','pointercancel','visibilitychange','keydown','wheel'])document.addEventListener(type,()=>{held=false;postpone()},{capture:true,passive:true})
+window.addEventListener('resize',postpone)
+function idleHelp(ms){
+ if(ms<helpAfter||ms<cooldown)return
+ helpAfter=ms+1000
+ if(quiet||held||!assist.checked||!idleMotion()||document.hidden||reading||roll||orbit||clean||offline||!$('chat').hidden||!$('guideTools').hidden||touchedGuide()||document.querySelector('#speech'))return
+ const k=s.phase,id=[s.session,s.turn,k,s.carePicked].join(':')
+ if(id===helped||!canAct(owner())&&!['responses','deposit'].includes(k))return
+ let target
+ if(k==='roll')target='dice'
+ else if(k==='deposit'){
+  if(network&&s.deposited.includes(me))return
+  target=network?ui.querySelector('.purse.wallet:enabled'):ui.querySelector('.purse:enabled')?.parentElement
+ }else if(k==='responses'||k==='silence'||k==='healing'||k==='care'&&!s.carePicked){
+  target=ui.querySelector('.peers:has(button),[data-a^="respond:"]')
+ }else if(activeDeck())target=activeDeck()
+ else if(['journal-before','roles','effect','round','shuffle','gate','journal-after'].includes(k))target=ui.querySelector('.choices .cta')
+ if(!target||!pointGuide(target,ms/1000,outfit))return
+ helped=id;cooldown=ms+22000
+}
 reset(5)
 if(network)join()
 else if(['#cards','#choose'].includes(location.hash)){
@@ -714,6 +770,7 @@ else if(['#cards','#choose'].includes(location.hash)){
 
 function tick(ms){
  requestAnimationFrame(tick)
+ idleHelp(ms)
 
  const active=roll||orbit||busy()||introStart==null||ms-introStart<2350
  const idle=!active&&(!guideOn||library)&&ms>redrawUntil

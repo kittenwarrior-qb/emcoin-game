@@ -321,9 +321,9 @@ export function revealCard(type,img){
 export const cancelDraw=draw.stop
 let tablePress=-Infinity
 let guide
-export function enableGuide(){
+export function enableGuide(wanted){
  if(!guide)guide=createGuide()
- guide.root.visible=!guide.root.visible
+ guide.root.visible=wanted??!guide.root.visible
  if(guide.root.visible)guide.bean.play('wave')
  else guide.talk.stop()
  return guide.root.visible
@@ -371,11 +371,67 @@ function placeGuide(g,x,z){
  }
  return Math.abs(px-x)+Math.abs(pz-z)>.001
 }
+// Project the cue once per visit. The guide walks on the same surface as when dragged.
+export function pointGuide(target,t,outfit){
+ if(reduced.matches||gesture||guide?.visit)return false
+ if(!guide)guide=createGuide()
+ const g=guide,home=g.root.position.clone(),guest=!g.root.visible
+ if(guest)g.motion='idle'
+ const board=typeof target==='string'
+ const aimAt=board?(target==='dice'?new T.Vector3(0,.5,0):decks.find(d=>d.type===target).top.getWorldPosition(new T.Vector3())).project(camera):null
+ const rect=board?null:target.getBoundingClientRect()
+ const x=board?aimAt.x:(rect.left+rect.right)/innerWidth-1
+ const y=board?aimAt.y:1-(rect.top+rect.bottom)/innerHeight
+ const side=x<-.39?-1:x>.39?1:home.clone().project(camera).x<x?1:-1
+ const offset=board?1.98*camera.projectionMatrix.elements[0]/distance:.23
+ ray.setFromCamera({x:T.MathUtils.clamp(x-side*offset,-.83,.83),y:board?y-.19:-.51},camera)
+ ground.constant=board?-.14:1.03
+ if(!ray.ray.intersectPlane(ground,hit))return false
+ if(guest){
+  g.bean.dress(outfit.skin);g.bean.tint(outfit.color)
+  g.root.visible=true
+  placeGuide(g,-side*7.5*Math.cos(yaw),side*7.5*Math.sin(yaw))
+  home.copy(g.root.position)
+ }
+ const d=Math.hypot(hit.x-home.x,hit.z-home.z)
+ g.visit={start:t,home,from:home,to:hit.clone(),duration:T.MathUtils.clamp(d/4.8,.55,1.85),side,guest,board,target}
+ return true
+}
+export function stopPoint(t,grab=false){
+ const g=guide,v=g?.visit
+ if(!v)return
+ if(!v.board)v.target.classList.remove('buddyTarget')
+ if(grab){
+  g.visit=null;g.root.scale.setScalar(1)
+  if(v.guest)canvas.dispatchEvent(new Event('guideadopt'))
+  return
+ }
+ if(v.back)return
+ v.back=true;v.start=t;v.from=g.root.position.clone();v.to=v.home
+ v.initial=g.root.scale.x
+ v.duration=T.MathUtils.clamp(Math.hypot(v.to.x-v.from.x,v.to.z-v.from.z)/6,.32,1.55)
+}
+function visitTarget(g,t){
+ const v=g.visit,age=Math.max(0,t-v.start),u=Math.min(1,age/v.duration)
+ const k=u*(.6+.4*u*(3-2*u))
+ placeGuide(g,T.MathUtils.lerp(v.from.x,v.to.x,k),T.MathUtils.lerp(v.from.z,v.to.z,k))
+ v.heading=Math.atan2(v.to.x-v.from.x,v.to.z-v.from.z)
+ v.moving=u<1
+ if(v.guest)g.root.scale.setScalar(v.back?v.initial*(1-T.MathUtils.smoothstep(u,.68,1)):T.MathUtils.smoothstep(age,0,.22))
+ if(u<1)return
+ if(v.back){
+  if(v.guest)g.root.visible=false
+  g.root.scale.setScalar(1);g.visit=null
+ }else if(age>v.duration+2.3)stopPoint(t)
+ else if(!v.board&&!v.marked){v.target.classList.add('buddyTarget');v.marked=true}
+}
 const across=new T.Vector3()
 function animateGuide(t,focus){
- const g=guide,walk=g.motion==='walk',floating=g.motion==='float'
+ const g=guide
+ if(g.visit)visitTarget(g,t)
+ const visit=g.visit,walk=visit?visit.moving:g.motion==='walk',floating=!visit&&g.motion==='float'
  const pos=g.root.position
- if(!g.drag&&focus<.1){
+ if(!visit&&g.drag==null&&focus<.1){
   const dir=g.direction||1
   const dx=walk?dir*Math.min(.06,t-(g.last||t))*1.7:0
   const oldX=pos.x
@@ -399,7 +455,7 @@ function animateGuide(t,focus){
  g.shadow.position.y=(pos.y<.12?-1.035:.19)-pos.y
  g.shadow.visible=focus<.1
  g.shadow.material.opacity=floating?.48:.83
- const height=g.bean.update(t,{walk:walk&&focus<.1?g.direction||1:0,floating,lips:g.talk.lips(),dragged:g.drag!=null,view:yaw,x:pos.x,y:pos.y+lift,z:pos.z})
+ const height=g.bean.update(t,{travel:visit?.heading,point:visit&&!walk&&!visit.back?visit.side:0,down:visit&&!visit.board,walk:walk&&focus<.1?g.direction||1:0,floating,lips:g.talk.lips(),dragged:g.drag!=null,view:yaw,x:pos.x,y:pos.y+lift,z:pos.z})
  // Anchor the speech bubble to the head on screen.
  const base=pos.y+g.body.position.y+1.2*(height||0),x=pos.x+g.body.position.x,z=pos.z+g.body.position.z
  const sx=v=>(v.x+1)*innerWidth/2,sy=v=>(1-v.y)*innerHeight/2
@@ -418,6 +474,7 @@ canvas.addEventListener('pointerdown',e=>{
  if(!guide?.root.visible||!e.isPrimary||e.button!==0)return
  aim(e)
  if(!ray.intersectObject(guide.body,true).length){tap=null;return}
+ stopPoint(performance.now()/1000,true)
  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,start:performance.now()}
  canvas.setPointerCapture(e.pointerId)
 })
@@ -480,7 +537,7 @@ export function rotateBoard(delta,vertical=0,ratio=1){
  magnification=T.MathUtils.clamp(magnification*ratio,beach.backdrop?.49:.89,1.085)
 }
 export function idleMotion(){return !reduced.matches}
-export function busy(){return draw.busy||hops.size||beach.busy()||performance.now()-Math.max(spin,tablePress)<840}
+export function busy(){return guide?.visit||draw.busy||hops.size||beach.busy()||performance.now()-Math.max(spin,tablePress)<840}
 export function deckOrigin(type){
  const d=decks.find(d=>d.type===type)
  const p=d.top.getWorldPosition(new T.Vector3())

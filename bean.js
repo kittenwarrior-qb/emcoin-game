@@ -114,6 +114,8 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
   rock(hand,white,-sign*.085,.075,.05,.055,.075,.055).rotation.z=sign*.6
   bake(foot);bake(hand);feet.push(foot);hands.push(hand)
  }
+ const finger=rock(trunk,white,0,0,0,.148,.069,.079)
+ finger.visible=false
  const at={...REST},speed=Object.fromEntries(Object.keys(REST).map(k=>[k,0]))
  let clip=null,since=0,last=0,mood=null,moodUntil=0,heading=null,turning=0,sway=0,swaySpeed=0,flap=0,flapSpeed=0,drawn='',before={x:0,z:0,y:0}
  const wrap=a=>a-2*PI*Math.round(a/(2*PI))
@@ -169,7 +171,7 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
   dress,
   tint(hex){skin.color.set(hex)},
   // state: walking direction (0 when standing), floating, lips while speaking, dragged; view is the camera's yaw
-  update(t,{walk=0,floating=false,lips=null,dragged=false,view=0,x=0,y=0,z=0}){
+  update(t,{travel,point=0,down=false,walk=0,floating=false,lips=null,dragged=false,view=0,x=0,y=0,z=0}){
    const dt=min(.1,max(0,t-last));last=t
    if(!dt)return
    since+=dt
@@ -191,6 +193,14 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
    const feeling=!!mood&&(clip===mood||(!clip&&t<moodUntil))
    if(lips&&!clip)Object.assign(aim,talkPose(t,lips),feeling?{}:{smile:1.15})
    if(clip)Object.assign(aim,CLIPS[clip][1](since))
+   if(point){
+    const pulse=.5+.5*sin(t*5.8),arm=point>0?'r':'l'
+    Object.assign(aim,{lean:point*.105,look:point*.22,tilt:point*.09,gx:point*.86,gy:down?.85:.16,smile:1.25,nod:down?.18:.025})
+    aim[arm+'x']=point*((down?.61:.78)+.095*pulse)
+    aim[arm+'y']=(down?.3:.65)+.046*pulse
+    aim[arm+'z']=.26
+    aim[arm+'r']=-point*(down?2.72:2.27)
+   }
    // Words shape the mouth even in the middle of an emotion.
    if(lips)Object.assign(aim,{open:lips.open,mouth:lips.round?.6:.98,wave:0},lips.round&&lips.open>.2?{smile:.2}:{})
    if(dragged)Object.assign(aim,{y:.35,squash:.12,lx:-.6,rx:.6,ly:1.08,ry:1.08,flr:.6,frr:.6,fly:.02,fry:.02,wide:1.2,open:.7,smile:.2,mouth:.7,arc:0,turn:0,look:0})
@@ -199,7 +209,8 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
    // Heading: walk where it is going, face the player to act, otherwise only turn when it must.
    if(heading===null)heading=view
    let goal=heading
-   if(walk){const way=walk*PI/2;goal=way+wrap(view-way)*.42}
+   if(walk){const way=travel??walk*PI/2;goal=way+wrap(view-way)*(travel==null?.42:.18)}
+   else if(point){goal=view;turning=0}
    else if(clip||lips||dragged||abs(wrap(view-heading))>.75)turning=1
    if(turning&&!walk){goal=view;if(abs(wrap(view-heading))<.04)turning=0}
    const swing=wrap(goal-heading);heading+=swing*(1-Math.exp(-dt*7))
@@ -236,6 +247,14 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
    hands[1].position.set(at.rx,at.ry,at.rz);hands[1].rotation.z=at.rr
    feet[0].position.set(at.flx,at.fly,at.flz);feet[0].rotation.x=at.flr
    feet[1].position.set(at.frx,at.fry,at.frz);feet[1].rotation.x=at.frr
+   finger.visible=!!point
+   if(point){
+    const hand=hands[point>0?1:0]
+    finger.position.copy(hand.position)
+    finger.position.x+=point*(down?.103:.16)
+    finger.position.y+=down?-.135:.015
+    finger.rotation.z=point*(down?-.96:.06)
+   }
    draw()
    return at.y
   }

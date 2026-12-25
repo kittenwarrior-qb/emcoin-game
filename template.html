@@ -432,6 +432,10 @@ body.lite #shade[data-step=library]::before{background:radial-gradient(ellipse,#
 #tint{border-radius:.62em;overflow:hidden;font:inherit}
 @media(max-height:440px){#guideTools:not([hidden]),#pace.onboard:not([hidden])~#guideTools:not([hidden]){width:36vw;padding:.72rem}#guideTools button,#guideTools select{min-height:2.15em;padding:.39em .45em}}
 #guideTools.onLeft:not([hidden]),#pace.onboard:not([hidden])~#guideTools.onLeft:not([hidden]){left:2.4%;right:auto}
+.autoHint{margin-top:.65rem;cursor:pointer}
+#autoGuide{width:1.42em;height:1.42em;accent-color:#16796f}
+#ui .buddyTarget{outline:.22rem solid #ffbd36;outline-offset:.24rem;border-radius:2rem;animation:hintPulse 1.1s ease-in-out 2}
+@keyframes hintPulse{50%{outline-color:#fffbea;outline-offset:.43rem}}
 </style>
 <div id="pace" hidden><i id="timerRing"></i><b id="time"></b><span id="progress"></span></div>
 <div id="tools"><button id="openChat" class="round" title="Trò chuyện" aria-label="Trò chuyện"><svg viewBox="0 0 24 24"><path d="M6 18l-3 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H6zM7 9h10M7 13h6"/></svg><span id="unread"></span></button></div>
@@ -446,6 +450,7 @@ body.lite #shade[data-step=library]::before{background:radial-gradient(ellipse,#
   <label>Di chuyển <select id="motion" aria-label="Hành động"><option value="idle">Đứng</option><option value="walk">Đi bộ</option><option value="float">Lơ lửng</option></select></label>
   <label>Cảm xúc <select id="mood" aria-label="Biểu cảm"><option value="happy">Vui</option><option value="wink">Nháy mắt</option><option value="shy">Ngại ngùng</option><option value="trust">Tin tưởng</option><option value="hope">Mong chờ</option><option value="wow">Ngạc nhiên</option><option value="sad">Buồn</option><option value="fear">Sợ</option><option value="angry">Giận</option><option value="disgust">Chán ghét</option></select></label>
   <div class="buddyBar"><button data-trick="wave">Vẫy tay</button><button data-trick="clap">Vỗ tay</button><button data-trick="dance">Nhảy múa</button></div>
+  <label class="autoHint">Tự chỉ khi mình dừng lâu<input id="autoGuide" type="checkbox" checked></label>
   <button id="speak">Mình làm gì tiếp?</button>
  </div>
  <div id="wardrobe" hidden>
