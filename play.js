@@ -8,7 +8,7 @@ export function notify(message){
 }
 export function createClock(onTimeout){
  let key='',end=0,limit=45,duration=45
- let peer=null,local=null,send=null,reading=false,clean=false
+ let peer=null,local=null,send=null,reading=false,clean=false,paused=0
  function display(){
   const data=local||peer
 
@@ -20,7 +20,7 @@ export function createClock(onTimeout){
  }
  function update(){
   const data=local||peer
-  if(!data)return false
+  if(!data||paused&&local)return false
   const left=Math.max(0,Math.ceil((data.end-Date.now())/1000))
   const stamp=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
   if($('time').textContent!==stamp){
@@ -36,6 +36,14 @@ export function createClock(onTimeout){
  setInterval(update,200)
  return {
   update,
+  // Reading the guide should not use up the turn. A shared room keeps its own clock.
+  pause(on){
+   if(on)paused||=Date.now()
+   else if(paused){
+    if(local){end+=Date.now()-paused;local.end=end;send?.(local)}
+    paused=0
+   }
+  },
   publish(fn){send=fn;if(local)send?.(local)},
   follow(state){
    peer=state?.end>Date.now()?state:null
@@ -67,14 +75,18 @@ export function createClock(onTimeout){
   }
  }
 }
-export function installChat(say,send){
+export function installChat(say,send,show){
  const list=$('messages'),form=$('composer'),input=$('message'),drawer=$('chat')
  let unread=0,current,self
  $('speaker').hidden=network
+ // On a shared device the chosen sender is "me", so switching sender swaps the sides.
+ const mine=id=>id===(self??Number($('speaker').value))
+ const sides=()=>{for(const line of list.children)line.classList.toggle('mine',mine(Number(line.dataset.from)))}
+ $('speaker').onchange=sides
  function add(id,text){
   const line=document.createElement('p'),tag=document.createElement('b')
   tag.textContent=id===self?'Bạn':current.players[id].name
-  line.classList.toggle('mine',id===self)
+  line.dataset.from=id;line.classList.toggle('mine',mine(id))
   line.append(tag,document.createTextNode(text));list.append(line)
   if(list.childElementCount>60)list.firstChild.remove()
   list.scrollTop=list.scrollHeight
@@ -92,7 +104,7 @@ export function installChat(say,send){
   const text=input.value.trim(),id=self??Number($('speaker').value)
   if(current?.muted===id)return notify('Bạn đang im lặng trong lượt này')
   if(!text)return
-  if(network)send(text);else add(id,text)
+  if(network)send(text);else show(id,text)
   input.value='';say(text)
  }
  $('quick').onclick=e=>{if(e.target.tagName==='BUTTON'){input.value=e.target.textContent;form.requestSubmit()}}

@@ -15,7 +15,7 @@ const url=require('url').pathToFileURL
  for(const [name,t,start,angle] of [['step',hit(4)+.105,0,0],['landing',hit(7)+.17,0,0],['rest',hit(7)+.35,0,0],['wrap',hit(7)+.17,23,.21]]){
   const calls=await frame(t,start,angle)
   console.log(name,calls)
-  assert.equal(calls,name==='step'?29:name==='rest'?32:33)
+  assert.equal(calls,name==='step'?30:34)
   await p.screenshot({path:'coin-'+name+'.png'})
  }
  assert.deepEqual(errors,[])

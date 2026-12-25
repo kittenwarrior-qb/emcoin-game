@@ -36,7 +36,7 @@ async function build(theme){
  .cta{background:linear-gradient(#ff92b8,#ed548c);color:white;border:.16rem solid #fff3e7;box-shadow:0 .26rem #b8447e,0 .5rem .75rem #8b396444,inset 0 .15rem #ffb2cb;text-shadow:0 .09rem #b64677}
  `
  const extra=study?'.cta{background:linear-gradient(#ffad63,#fb7657);box-shadow:0 .24rem #ca5e40,0 .48rem .72rem #75375244}.brand,.brand small{text-shadow:0 2px 4px #684335,0 0 .45rem #553726}.health,.player,.wallet,.roster,.round{color:#285472;box-shadow:0 .13rem #87b4bf,0 .25rem .52rem #583b2930}#openChat{background:#397995}':''
- const html=require('./pack.cjs').inline(fs.readFileSync('template.html','utf8').replace('</style>',css+extra+'</style>').replace('Đảo Trao Gửi',name),result.outputFiles[0].text)
+ const html=require('./pack.cjs').inline(fs.readFileSync('template.html','utf8').replace('</style>',css+extra+'</style>').replace('Đảo Trao Gửi',name),result.outputFiles[0].text,study?'study':'stars')
  fs.writeFileSync(file,html)
 }
 module.exports=build

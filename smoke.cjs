@@ -47,7 +47,7 @@ const url=file=>pathToFileURL(path.resolve(file)).href
   await click('give:1')
   for(const k of ['shuffle','round','journal-after','journal-before']){await click('next');await phase(k)}
   await click('next')
-  assert.match(await p.locator('.player').innerText(),/Ô 12/)
+  assert.match(await p.locator('.roster').innerText(),/Ô 12/)
   await click('menu');await click('scenes');await click('final');await phase('gate');await click('next');await phase('journal-after');await click('next');await phase('finish')
   await click('room');await click('new:10')
   assert.equal(await p.locator('.seat').count(),10)

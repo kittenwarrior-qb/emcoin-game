@@ -1,5 +1,6 @@
 import {makeLanding} from './landing.js'
 import {makeLift} from './lift.js'
+import {makeVfx} from './vfx.js'
 import {makeDraw} from './deal.js'
 import {makeTotal,scoreSpace} from './total.js'
 import {shore,shoreZ} from './shore.js'
@@ -279,6 +280,14 @@ for(const obj of [...scene.children]){
  if(obj!==tableRoot&&obj!==beach.landscape&&!obj.isLight)tableRoot.add(obj)
 }
 const updateTotal=makeTotal(scene),arrival=makeLanding(scene,R,colors,reactToLanding)
+// Where the coin is after a fractional number of steps.
+function coinAt(pos,progress){
+ const i=Math.floor(progress),index=(pos+i)%positions.length,[x,z]=positions[index],b=positions[(index+1)%positions.length]
+ const u=reduced.matches?progress-i:T.MathUtils.clamp((progress-i-toeOff)/(1-toeOff),0,1)
+ const travel=u*(.72+.28*u*(3-2*u)),dx=b[0]-x,dz=b[1]-z
+ return {x:x+dx*travel,z:z+dz*travel,dx,dz,u,arc:reduced.matches?0:4*u*(1-u)}
+}
+const vfx=makeVfx(tableRoot,{timing:R.timing,tiles:R.TILES,colors,positions,coinAt,lite})
 const draw=makeDraw(scene,camera)
 const deckHalo=paint(tableRoot,0,0,0,2.44,3.22,c=>{
  c.scale(256/244,256/322)
@@ -524,15 +533,26 @@ canvas.addEventListener('lostpointercapture',e=>{
  }
 })
 export function touchedGuide(){return guide?.drag!=null||performance.now()-guide?.released<250}
+// Share of the normal resolution to draw at; pace.js lowers it when the device cannot keep up.
+let detail=1
+export function setDetail(k){detail=k;resize()}
 function resize(){
  const w=innerWidth,h=innerHeight,k=Math.max(9.45,17.6*h/w)
- renderer.setPixelRatio(lite?Math.min(devicePixelRatio,1.25,960/w,Math.sqrt(480000/(w*h))):Math.min(devicePixelRatio,1.6,1920/w))
+ const full=lite?Math.min(devicePixelRatio,1.25,960/w,Math.sqrt(480000/(w*h))):Math.min(devicePixelRatio,1.6,1920/w)
+ renderer.setPixelRatio(Math.min(full,Math.max(full*detail,Math.sqrt(230000/(w*h)))))
  renderer.setSize(w,h,false)
  camera.aspect=w/h
  camera.fov=T.MathUtils.radToDeg(2*Math.atan(k/(2*distance)))
  camera.updateProjectionMatrix()
 }
 resize();addEventListener('resize',resize)
+// Prepare every shader while the game opens, including effects that are still hidden.
+// Otherwise the first roll stops for most of a second to build them.
+export function warm(){
+ updateTotal.prepare();arrival.prepare()
+ // Reading the uniforms finishes each program now rather than at its first draw.
+ return renderer.compileAsync(scene,camera).then(()=>renderer.info.programs.forEach(p=>p.getUniforms())).catch(()=>{})
+}
 let shot=0,focus=0,prev=0
 const hops=new Map(),reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let spin=-Infinity,occupied=0,yaw=0,lastYaw=0,entering=false
@@ -657,12 +677,6 @@ function animateTable(age,angle,t,pos,roll,progress){
  if(trail.visible)light(trail,(index+1)%positions.length,.94+.1*cross,cross)
  marker.visible=!moving
  marker.position.y=1.72+pulse*1.4+.18*punch
- burst.visible=!!landing&&impact<.999&&!reduced.matches
- if(burst.visible){
-  prepareBurst(R.TILES[index])
-  burst.scale.setScalar(.56+.66*Math.sqrt(impact))
-  burst.material.opacity=Math.sin(pi*impact)
- }
  lastYaw=angle;entering=intro
  deckShade.material.opacity=.45*T.MathUtils.smoothstep(age,1.09,1.69)
  for(const d of decks)if(refresh||d===cueDeck||d.time!=null||!reduced.matches){
@@ -697,7 +711,7 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
  lift.restore()
  occupied=pos
  const pulse=Math.min(1,(performance.now()-tablePress)/650)
- tableRoot.position.y=.27*Math.sin(pi*pulse)
+ tableRoot.position.y=.27*Math.sin(pi*pulse)+(reduced.matches?0:vfx.thump(roll))
  tableRoot.scale.y=1-.105*Math.sin(4*pi*pulse)*(1-pulse)
  const elapsed=roll?roll.age-R.timing.walk:0
  const progress=roll?T.MathUtils.clamp(elapsed/R.timing.step+1e-8,0,roll.n):0
@@ -711,12 +725,10 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
   const remaining=roll.n*R.timing.step-elapsed
   activity=T.MathUtils.smoothstep(elapsed,-.11,0)*T.MathUtils.smoothstep(remaining,-.34,0)
   if(i<roll.n&&progress>0){
-   const b=positions[(index+1)%positions.length],dx=b[0]-x,dz=b[1]-z
-   const u=reduced.matches?progress-i:T.MathUtils.clamp((progress-i-toeOff)/(1-toeOff),0,1)
-   const travel=u*(.72+.28*u*(3-2*u))
-   x+=dx*travel;z+=dz*travel
+   const at=coinAt(pos,progress),{u,dx,dz}=at
+   x=at.x;z=at.z
    if(!reduced.matches){
-    arc=4*u*(1-u)
+    arc=at.arc
     // Tip back on takeoff, then lean into the landing along the current edge.
     const tilt=-.17*Math.sin(2*pi*u)
     leanX=dz*tilt;leanZ=-dx*tilt
@@ -785,12 +797,21 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
  camera.updateProjectionMatrix()
  camera.projectionMatrix.elements[9]=-((beach.backdrop?.66:1.45)+focus*.18-1.23*forest)/(2*distance*Math.tan(T.MathUtils.degToRad(camera.fov/2)))
  const mix=arrival.tick(t,pos,roll,reading||draw.busy||document.body.classList.contains('reading'))
+ const landed=arrival.state,bloom=landed?landed.age/1.1:1
+ burst.visible=bloom<.999&&!reduced.matches
+ if(burst.visible){
+  prepareBurst(R.TILES[landed.index])
+  burst.scale.setScalar(.56+.72*Math.sqrt(bloom))
+  burst.material.opacity=Math.sin(pi*Math.sqrt(bloom))
+ }
  const scoreEdge=scoreSpace(camera,roll,depth,elevation,distance,R.timing,mix)
  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
  if(guide?.root.visible){camera.updateMatrixWorld();animateGuide(t,focus)}
  draw.update(t)
  updateTotal(roll,camera,reduced.matches,R.timing,scoreEdge)
  arrival.draw(camera,scoreEdge,reduced.matches)
+ if(reduced.matches)vfx.hide()
+ else vfx.update(pos,roll,arrival.state)
  beach.backdrop?.(renderer,camera)
  lift.update(roll||reading||draw.busy)
  renderer.render(scene,camera)

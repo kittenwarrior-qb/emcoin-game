@@ -42,6 +42,24 @@ Xem riêng từng chuyển động: mở BanNho.html. Dựng lại trang này b�
 
 Ghi chú về phong cách nhân vật nằm trong docs/memory.
 
+## Hiệu ứng
+
+vfx.js vẽ bụi xúc xắc, vệt xu, tia ở ô vừa chạm và hạt riêng của tám loại ô. Mọi hạt tính từ đồng hồ của cú tung và gom vào một lần vẽ. party.js lo phần trên màn hình: ánh sáng khi thẻ mở, trái tim khi góp xu, pháo giấy khi cả nhóm thắng. Cả hai tắt khi máy bật giảm chuyển động. Kiểm tra bằng `node vfx.test.cjs`.
+
+## Giao diện dưới bàn
+
+Khuôn mặt cả nhóm nằm một hàng dưới bàn. Bạn đang tới lượt to hơn và sáng viền, số xu ở góc mặt. Khi cần chọn bạn hoặc góp xu thì chạm thẳng vào mặt. crew.js cho tin nhắn bật thành bong bóng trên mặt người gửi, còn khung chat đầy đủ mở bằng nút góc trái. Nhật ký viết như khung chat, chỉ nằm trên máy người viết và mất khi tải lại trang.
+
+## Hướng dẫn trong game
+
+Mở bằng nút ?, bằng nút Ô này làm gì? khi vừa dừng, hoặc chạm một ô trên bàn rồi bấm nút ? để xem đúng ô đó. Chạm ô chỉ chạy hiệu ứng và hiện mũi tên chỉ vào nút ?, tới khi người chơi đã mở hướng dẫn một lần. Đây là một bảng phẳng: chạm ô nào hiện ngay ảnh và các bước của ô đó. Nội dung nằm trong guidebook.js, phải khớp với route() và resolve() trong rules.js. Đồng hồ của ván chơi chung một máy dừng khi đang đọc, còn phòng nhiều máy vẫn chạy.
+
+Ảnh chụp từ bàn 3D thật và nằm ở guide-assets. Khi đổi hình bàn: chạy `npm run build`, `node guide-shots.cjs`, rồi build lại. Kiểm tra bằng `node guidebook.test.cjs`.
+
+## Độ mượt
+
+Game chuẩn bị mọi shader lúc mở để cú tung đầu không khựng. pace.js đo nhịp khung hình khi chơi và hạ độ nét xuống 75% rồi 55% nếu máy không theo kịp.
+
 ## Sửa và kiểm tra
 
 Dùng Node.js 22.17 trở lên và npm. Không cần Node.js để mở các HTML đã đóng gói.

@@ -53,7 +53,7 @@ export function makeDraw(scene,camera){
  function update(t){
   if(!root.visible)return
   const u=Math.max(0,(t-started)/1.06)
-  if(u>=1)return stop()
+  if(u>=1){const img=target;stop();return img?.dispatchEvent(new Event('dealt',{bubbles:true}))}
   const fly=smooth(u,0,.86),turn=smooth(u,.18,.8)
   const flex=Math.sin(Math.PI*turn),settle=Math.sin(Math.PI*smooth(u,.64,1))
   const arc=Math.sin(Math.PI*Math.pow(u,.78))*(1-smooth(u,.58,.97))

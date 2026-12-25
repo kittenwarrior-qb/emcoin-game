@@ -9,7 +9,7 @@ const duration=2.15
 // clock so the next action and the shared turn timer never have to wait.
 export function makeLanding(scene,rules,colors,onLand){
  let reacted=false
- let end=0,index=-1,last=-1,age=Infinity
+ let shown=false,end=0,index=-1,last=-1,age=Infinity
  const root=new T.Group()
  root.visible=false;scene.add(root)
  let chip,title,ctx,map,width,fx
@@ -126,6 +126,7 @@ export function makeLanding(scene,rules,colors,onLand){
    if(!hide&&age<.6)onLand(rules.TILES[index])
   }
   root.visible=age>=0&&age<duration&&!hide
+  shown=age>=0&&age<3.35&&!hide
   return !hide&&age>-.23&&age<duration?smooth(age,-.23,.21)*(1-smooth(age,duration-.36,duration)):0
  }
  function draw(camera,edge,reduced){
@@ -163,5 +164,5 @@ export function makeLanding(scene,rules,colors,onLand){
   chip.rotation.set(-.31-.16*spring,turn-.26-.63*(1-enter),tilt)
   chip.scale.set(scale*(1-.13*spring),scale*(1+.14*spring),1)
  }
- return {tick,draw,busy:()=>root.visible}
+ return {tick,draw,prepare(){if(!ctx)build()},busy:()=>root.visible,get state(){return shown?{age,index}:null}}
 }

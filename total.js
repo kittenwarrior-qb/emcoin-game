@@ -58,8 +58,21 @@ export function makeTotal(scene){
  const gem=new T.ExtrudeGeometry(sparkle,{depth:.13,bevelEnabled:false})
  const shine=new T.MeshBasicMaterial({color:'#ffbb30'})
  const stars=[-1,1].map(()=>{const m=new T.Mesh(gem,shine);root.add(m);return m})
+ // Soft turning rays give the number a stage. Bigger rolls shine wider.
+ const glow=document.createElement('canvas');glow.width=glow.height=256
+ const c=glow.getContext('2d');c.translate(128,128)
+ const light=c.createRadialGradient(0,0,12,0,0,126)
+ light.addColorStop(0,'#fffbd2');light.addColorStop(.42,'#ffe684cc');light.addColorStop(1,'#ffd75800')
+ c.fillStyle=light
+ for(let i=0;i<12;i++){c.rotate(Math.PI/6);c.beginPath();c.moveTo(0,0);c.lineTo(-19,-128);c.lineTo(19,-128);c.fill()}
+ c.beginPath();c.arc(0,0,62,0,2*Math.PI);c.globalAlpha=.55;c.fill()
+ const map=new T.CanvasTexture(glow);map.colorSpace=T.SRGBColorSpace
+ const rays=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,fog:false}))
+ rays.position.z=-.3;rays.renderOrder=-1;root.add(rays)
  let number=0,width=0
- return function update(roll,camera,reduced,timing,edge){
+ update.prepare=()=>{for(let n=0;n<10;n++)geometry(n);for(const m of slots)m.geometry=geometry(0)}
+ return update
+ function update(roll,camera,reduced,timing,edge){
   const u=roll?(roll.age-timing.land)/(timing.walk-timing.land):1
   root.visible=u>=0&&u<1
   if(!root.visible)return
@@ -94,6 +107,10 @@ export function makeTotal(scene){
   root.quaternion.copy(camera.quaternion)
   root.rotateX(-.22+.12*spring)
   root.rotateY(-.14-.15*spring)
+  rays.visible=!reduced
+  rays.scale.setScalar((2.5+.09*number)*(.7+.3*smooth(u,0,.2)+.1*spring))
+  rays.rotation.z=.9*u
+  rays.material.opacity=smooth(u,.02,.14)*(1-exit)
   stars.forEach((m,i)=>{
    m.visible=!reduced
    m.position.set((i*2-1)*(width/2+.22+.24*u),i?.32:-.07,0)
