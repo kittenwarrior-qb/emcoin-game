@@ -551,17 +551,24 @@ function pop(age,delay){
  const u=T.MathUtils.clamp((age-delay)/.46,0,1)
  return 1+(u-1)**2*(2.48*(u-1)+1.48)
 }
-function animateTable(age,angle,t,pos,roll){
+// Integrate a smooth velocity ramp at both ends of a single move.
+// Sample the shared clock directly so skipped frames cannot accumulate drift.
+function travel(progress,count){
+ const ramp=Math.min(.88,count*.32),left=count-progress
+ const u=Math.min(progress,left)/ramp
+ const distance=u<1?ramp*u*u*u*(1-.5*u):Math.min(progress,left)-ramp*.5
+ const p=count*distance/(count-ramp)
+ return progress<left?p:count-p
+}
+function animateTable(age,angle,t,pos,roll,progress){
  const now=performance.now()
  const intro=age<2.25,refresh=intro||entering
  const c=Math.cos(angle),s=Math.sin(angle)
- const elapsed=roll?roll.age-R.timing.walk:0
- const step=R.timing.step
- const reached=roll?Math.min(roll.n,Math.max(0,Math.floor(elapsed/step+1e-7))):0
+ const reached=Math.floor(progress)
  const index=(pos+reached)%positions.length
- const moving=roll&&elapsed>0&&reached<roll.n
+ const moving=roll&&progress>0&&reached<roll.n
  const landing=roll&&reached===roll.n
- const since=elapsed-reached*step
+ const since=landing?roll.age-R.timing.walk-roll.n*R.timing.step:0
  // The same clock drives the pawn and the tiles, even after dropped frames.
  const impact=landing?T.MathUtils.clamp(since/.35,0,1):1
  const punch=landing&&!reduced.matches?Math.sin(pi*impact)**2:0
@@ -605,9 +612,10 @@ function animateTable(age,angle,t,pos,roll){
   m.scale.setScalar(size*r*pop(age,1.77));m.material.opacity=opacity
  }
  const pulse=reduced.matches?0:.025*Math.sin(4*t)
- light(aura,index,moving ? .97 : 1.04+pulse+.19*punch,moving?1-.48*since/step:1)
- trail.visible=reached>0&&since<.14&&!reduced.matches
- if(trail.visible)light(trail,(index+29)%30,1+.9*since,.56*(1-since/.14))
+ const cross=moving&&!reduced.matches?T.MathUtils.smoothstep(progress-reached,.06,.94):0
+ light(aura,index,moving?1.04-.1*cross:1.04+pulse+.19*punch,1-cross)
+ trail.visible=!!moving&&!reduced.matches
+ if(trail.visible)light(trail,(index+1)%positions.length,.94+.1*cross,cross)
  marker.visible=!moving
  marker.position.y=1.72+pulse*1.4+.18*punch
  burst.visible=!!landing&&impact<.999&&!reduced.matches
@@ -650,33 +658,38 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
  const pulse=Math.min(1,(performance.now()-tablePress)/650)
  tableRoot.position.y=.27*Math.sin(pi*pulse)
  tableRoot.scale.y=1-.105*Math.sin(4*pi*pulse)*(1-pulse)
- const landed=roll&&roll.age>=R.timing.walk+roll.n*R.timing.step
- animateTable(age,yaw,t,pos,roll)
- let [x,z]=positions[pos],f=0,glide=0
+ const elapsed=roll?roll.age-R.timing.walk:0
+ const raw=roll?T.MathUtils.clamp(elapsed/R.timing.step,0,roll.n):0
+ const progress=roll&&!reduced.matches?travel(raw,roll.n):raw
+ animateTable(age,yaw,t,pos,roll,progress)
+ let [x,z]=positions[pos],f=0,glide=0,leanX=0,leanZ=0
  if(roll){
   f=Math.min(1,roll.age/1.24)
-  // Match the step clock at each tile, easing only the departure and stop.
-  const step=T.MathUtils.clamp((roll.age-R.timing.walk)/R.timing.step,0,roll.n)
-  const i=Math.floor(step),u=step-i,n=positions.length
+  const i=Math.min(roll.n-1,Math.floor(progress)),u=progress-i,n=positions.length
   const a=positions[(pos+i)%n],b=positions[(pos+i+1)%n]
-  const prev=i?positions[(pos+i+n-1)%n]:b
-  const next=i+1<roll.n?positions[(pos+i+2)%n]:a
-  const blend=u*u*(3-2*u),out=.5*u*(1-u)**2,into=.5*u*u*(1-u)
-  x=a[0]+(b[0]-a[0])*blend+out*(b[0]-prev[0])-into*(next[0]-a[0])
-  z=a[1]+(b[1]-a[1])*blend+out*(b[1]-prev[1])-into*(next[1]-a[1])
-  glide=T.MathUtils.smoothstep(Math.min(step,roll.n-step),0,.52)
+  const prev=i?positions[(pos+i+n-1)%n]:null
+  const next=i+1<roll.n?positions[(pos+i+2)%n]:null
+  // C1 tangents keep the base centered through the four corners and tile zero.
+  const dx=b[0]-a[0],dz=b[1]-a[1]
+  const ax=prev?(b[0]-prev[0])*.5:dx,az=prev?(b[1]-prev[1])*.5:dz
+  const bx=next?(next[0]-a[0])*.5:dx,bz=next?(next[1]-a[1])*.5:dz
+  const blend=u*u*(3-2*u),out=u*(1-u)**2,into=u*u*(1-u)
+  x=a[0]+dx*blend+out*ax-into*bx
+  z=a[1]+dz*blend+out*az-into*bz
+  if(!reduced.matches){
+   const brake=roll.n-raw
+   glide=T.MathUtils.smoothstep(raw,0,.82)*T.MathUtils.smoothstep(brake,0,.82)
+   const weight=.106*glide-.064*Math.sin(pi*Math.min(1,raw/.66))+.075*Math.sin(pi*Math.min(1,brake/.76))
+   leanX=(az+(bz-az)*blend)*weight
+   leanZ=-(ax+(bx-ax)*blend)*weight
+  }
  }
- const arrival=landed?contactLift[(pos+roll.n)%positions.length]:0
+ const arrival=roll&&progress===roll.n?contactLift[(pos+roll.n)%positions.length]:0
  pawn.position.set(x,.25+arrival*1.12,z)
- token.position.y=.031+(1-glide)*.027*Math.sin(3*t)
- token.scale.set(.78,.78+.48*arrival,.78)
- token.rotation.y=.23*Math.sin(2*t)
- const edge=T.MathUtils.smoothstep(Math.abs(x),4.8,5.39)
- token.position.x=Math.sign(x)*edge*.2
- token.position.z=edge*.13
- token.scale.multiplyScalar(1-edge*.09)
+ token.position.set(0,.031+.018*glide+(reduced.matches?0:(1-glide)*.022*Math.sin(3*t)),0)
+ token.scale.set(.76,.76+.48*arrival,.76)
+ token.rotation.set(leanX,yaw+(reduced.matches?0:.19*(1-glide)*Math.sin(2*t)),leanZ,'ZXY')
  pawn.scale.setScalar(pop(age,1.77))
- token.rotation.y+=yaw
  const twirl=Math.min(1,(performance.now()-spin)/830)
  if(twirl<1&&!roll){
   token.rotation.y+=2*pi*twirl*twirl*(3-2*twirl)
