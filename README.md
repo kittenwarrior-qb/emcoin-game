@@ -32,6 +32,14 @@ Sau khi cài gói bằng npm ci, chạy npm start. Mở http://127.0.0.1:4186/?r
 
 Máy chủ quyết định xúc xắc, lá rút, lượt và số xu. Đồng hồ chung áp dụng cho bước có giới hạn. Thành viên có thể tự góp xu, động viên và chat. Tin nhắn được chuyển trực tiếp, nhật ký không gửi lên máy chủ. Ván chỉ giữ trong RAM và xóa sau 5 phút khi không còn kết nối. Không có đăng nhập, kiểm duyệt tin nhắn hoặc lưu ván khi khởi động lại. Chỉ thử với nhóm tin cậy có người lớn hướng dẫn. HTML mở từ tệp là bản chơi chung một máy.
 
+## Bạn nhỏ 3D
+
+Menu → Bật bạn nhỏ 3D. Chạm để nhảy, kéo để di chuyển, chạm hai lần để chọn hành động, cảm xúc và màu. Khi chọn thẻ cảm xúc, bạn nhỏ diễn một trong tám cảm xúc theo bảng feelingMoods trong app.js. Dáng và nhịp của từng chuyển động nằm trong CLIPS ở bean.js. Bong bóng thoại và khẩu hình theo từng chữ nằm ở talk.js: tin nhắn trong khung trò chuyện, nút Nói và lúc chọn thẻ cảm xúc đều được bạn nhỏ đọc lên.
+
+Xem riêng từng chuyển động: mở BanNho.html. Dựng lại trang này bằng `node preview.cjs`.
+
+Ghi chú về phong cách nhân vật nằm trong docs/memory.
+
 ## Sửa và kiểm tra
 
 Dùng Node.js 22.17 trở lên và npm. Không cần Node.js để mở các HTML đã đóng gói.

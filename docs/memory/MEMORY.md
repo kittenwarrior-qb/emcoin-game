@@ -1,0 +1,3 @@
+- [Ưu tiên giống YouTube](uu-tien-giong-youtube.md) — mascot emcoin: theo video tham chiếu trước, sticker chỉ để lấy tên cảm xúc
+- [Dáng đứng và dáng đi](dang-dung-va-dang-di.md) — tay buông, chân thẳng, không banh gối
+- [Nhân vật game là bạn nhỏ 3D](nhan-vat-game-la-ban-nho-3d.md) — giữ hạt đậu cũ, nâng animation, không dùng ảnh phẳng

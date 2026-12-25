@@ -220,7 +220,8 @@ canvas{touch-action:none}
 #quick button,#chat select,#guideTools select{background:#d9f1ed;color:#15475c}
 #chat #closeChat{position:absolute;right:.6rem;top:.55rem;padding:0;display:grid;place-items:center;width:32px;height:32px;background:#e0f3f2;color:#1f6072;box-shadow:none}#chat h2{min-height:28px;line-height:28px}#openChat[aria-expanded=true]{background:#257b83}
 #message{flex:1;min-width:0;border:1px solid #b6d5d2;color:#164467;border-radius:2rem;padding:.66rem;font:inherit}
-#guideTools{left:50%;top:12%;transform:translateX(-50%);background:#fff;border-radius:2rem;padding:.26rem;box-shadow:0 .2rem .45rem #1d648333;white-space:nowrap}
+#guideTools{left:50%;bottom:19%;transform:translateX(-50%);background:#fff;border-radius:2rem;padding:.26rem;box-shadow:0 .2rem .45rem #1d648333;white-space:nowrap}
+#tint{width:2.2rem;height:2.2rem;padding:0;border:none;background:none;cursor:pointer}
 .reading #guideTools{display:none}
 #pace.onboard:not([hidden])~#guideTools{top:auto;bottom:14%}
 #notice:not(:empty){bottom:2%;left:50%;translate:-50% 0;max-width:60vw;text-align:center;color:white;background:#133955eb;padding:.5rem 1.25rem;border-radius:2rem;pointer-events:none;overflow-wrap:anywhere}
@@ -411,7 +412,7 @@ footer:has(.fund){justify-content:center}
 <button id="closeChat" aria-label="Đóng chat"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="messages" role="log"></div>
 <div id="quick"><button>Mình đang nghe</button><button>Cảm ơn</button><button>Ôm bạn ♥</button></div>
 <form id="composer"><select id="speaker" aria-label="Người gửi"></select><input id="message" maxlength="240" autocomplete="off" placeholder="Nhắn cả nhóm…" aria-label="Tin nhắn"><button>Gửi</button></form></aside>
-<div id="guideTools" hidden><select id="motion" aria-label="Hành động"><option value="float">Lơ lửng</option><option value="walk">Đi bộ</option><option value="idle">Đứng</option></select><select id="mood" aria-label="Biểu cảm"><option value="happy">Vui</option><option value="wow">Ngạc nhiên</option><option value="sad">Buồn</option><option value="angry">Giận</option></select><button id="speak">Nói</button><button data-a="hideTools" aria-label="Đóng tùy chọn">×</button></div>
+<div id="guideTools" hidden><select id="motion" aria-label="Hành động"><option value="idle">Đứng</option><option value="walk">Đi bộ</option><option value="float">Lơ lửng</option></select><select id="mood" aria-label="Biểu cảm"><option value="happy">Vui</option><option value="trust">Tin tưởng</option><option value="hope">Mong chờ</option><option value="wow">Ngạc nhiên</option><option value="sad">Buồn</option><option value="fear">Sợ</option><option value="angry">Giận</option><option value="disgust">Ghê tởm</option></select><input type="color" id="tint" value="#59debd" aria-label="Màu của bạn nhỏ" title="Màu của bạn nhỏ"><button id="speak">Nói</button><button data-a="hideTools" aria-label="Đóng tùy chọn">×</button></div>
 <div id="notice" role="status"></div>
 <div id="character" aria-hidden="true">
 <svg viewBox="0 0 240 280">

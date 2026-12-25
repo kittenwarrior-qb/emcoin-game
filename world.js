@@ -1,6 +1,8 @@
 import {makeDraw} from './deal.js'
 import {makeTotal,scoreSpace} from './total.js'
 import {shore,shoreZ} from './shore.js'
+import {createBean} from './bean.js'
+import {createTalk} from './talk.js'
 import {felt,woodgrain,tile} from './textures.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -322,33 +324,25 @@ let guide
 export function enableGuide(){
  if(!guide)guide=createGuide()
  guide.root.visible=!guide.root.visible
+ if(guide.root.visible)guide.bean.play('wave')
+ else guide.talk.stop()
  return guide.root.visible
 }
+const moods={angry:'angry',hope:'anticipation',happy:'joy',trust:'trust',fear:'fear',wow:'surprise',sad:'sadness',disgust:'disgust'}
 export function guideAction(kind,value){
  if(!guide?.root.visible)return
- if(kind==='mood')guide.mood=value
- if(kind==='talk')guide.talk=performance.now()+1700
+ if(kind==='mood')guide.bean.play(moods[value]||value)
+ if(kind==='talk')guide.talk.say(value)
  if(kind==='motion')guide.motion=value
+ if(kind==='tint')guide.bean.tint(value)
 }
 function createGuide(){
- const root=group(),body=group(root),head=group(body,0,.67,0)
- root.visible=false;root.position.set(-1.85,.14,-.42)
- const state={root,body,head,mood:'happy',motion:'float',talk:0,feet:[],hands:[]}
- const bean=mesh(head,new T.SphereGeometry(.57,20,14),'#59debd',0,0,0)
- bean.scale.z=.81
- for(const sign of [-1,1]){
-  rock(head,sign>0?'#a6db47':'#58c668',sign*.15,.59,0,.25,.107,.115).rotation.z=sign*.55
-  const foot=group(body,sign*.21,.15,0),hand=group(body,sign*.49,.58,0)
-  rock(foot,gold,0,-.01,.05,.16,.115,.21)
-  rock(hand,white,sign*.12,-.06,.03,.126,.155,.145)
-  bake(foot);bake(hand);state.feet.push(foot);state.hands.push(hand)
- }
- bake(head)
- const face=paint(head,0,0,.475,.89,.75,()=>{},128)
- face.rotation.x=0
- state.map=face.material.map
- state.shadow=shadow(root,0,.003,0,1.8,1.45)
- return state
+ const root=group(),body=group(root)
+ root.visible=false;root.position.set(-7.5,-1.04,.35)
+ body.scale.setScalar(1.2)
+ const under=shadow(root,0,.003,0,1.9,1.3)
+ under.renderOrder=1
+ return {root,body,bean:createBean(body,{group,mesh,rock,bake,gold,white}),motion:'idle',talk:createTalk(),shadow:under}
 }
 // Signed distance to the rounded board edge, with a short hop down to the sand.
 function edgeDistance(x,z){
@@ -376,8 +370,9 @@ function placeGuide(g,x,z){
  }
  return Math.abs(px-x)+Math.abs(pz-z)>.001
 }
+const across=new T.Vector3()
 function animateGuide(t,focus){
- const g=guide,walk=g.motion==='walk',floating=g.motion==='float',talk=performance.now()<g.talk
+ const g=guide,walk=g.motion==='walk',floating=g.motion==='float'
  const pos=g.root.position
  if(!g.drag&&focus<.1){
   const dir=g.direction||1
@@ -386,7 +381,6 @@ function animateGuide(t,focus){
   if(placeGuide(g,pos.x+dx,pos.z)&&walk&&(pos.x-oldX)*dir<Math.abs(dx)*.5)g.direction=-dir
  }
  g.last=t
- const beat=Math.sin(t*9)
  const behind=pos.x*Math.sin(yaw)+pos.z*Math.cos(yaw)<0
  const clearance=behind?Math.max(0,1.14-edgeDistance(pos.x,pos.z)*.56):0
  let lift=pos.y<0?Math.min(-pos.y+.14,clearance):0
@@ -398,45 +392,20 @@ function animateGuide(t,focus){
   const d=Math.min(...dice.map(({cube})=>Math.hypot(pos.x-cube.position.x,pos.z-cube.position.z)))
   lift=Math.max(lift,.94*(1-T.MathUtils.smoothstep(d,.64,1.19)))
  }
- g.body.position.y=(floating?.45+.14*Math.sin(t*3):walk?.075*Math.abs(beat):.015*Math.sin(t*3))+lift+focus*(.14-pos.y-lift)
- const hop=Math.min(1,(performance.now()-(g.press??-Infinity))/560)
- g.body.position.y+=.56*4*hop*(1-hop)
- g.body.scale.y=1-.18*Math.sin(hop*pi*4)*(1-hop)
+ g.body.position.y=lift+focus*(.14-pos.y-lift)
  g.body.position.x=focus*(-6.3*Math.cos(yaw)+1.2*Math.sin(yaw)-pos.x)
  g.body.position.z=focus*(6.3*Math.sin(yaw)+1.2*Math.cos(yaw)-pos.z)
- g.shadow.position.y=(pos.y<.12?-1.035:.142)-pos.y
+ g.shadow.position.y=(pos.y<.12?-1.035:.19)-pos.y
  g.shadow.visible=focus<.1
  g.shadow.material.opacity=floating?.48:.83
- g.head.rotation.x=-.48
- g.head.rotation.z=.07*Math.sin(t*3)
-  g.body.rotation.y=yaw+(walk?(g.direction||1)*.39:.12*Math.sin(t*2))
- for(let i=0;i<2;i++){
-  g.feet[i].position.z=walk?(i?1:-1)*beat*.2:0
-  g.hands[i].rotation.z=(i?1:-1)*(talk?1+.42*beat:walk?.45*beat:.14*Math.sin(t*3))
- }
- const blink=t%3.4<.12,open=talk&&Math.sin(t*22)>0,key=g.mood+blink+open
- if(key===g.key)return
- g.key=key
- const c=g.map.image.getContext('2d')
- c.clearRect(0,0,256,256)
- function dot(x,y,w,h,color){
-  c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fillStyle=color;c.fill()
- }
- const ink='#17455e'
- dot(128,128,126,117,'#fffae6')
- for(const x of [78,178]){
-  dot(x,115,11,blink?3:20,ink)
-  dot(x+(x<128?-20:20),156,17,9,'#ffa69b')
-  if(g.mood==='angry'){
-   c.strokeStyle=ink;c.lineWidth=9;c.beginPath();c.moveTo(x-17,x<128?65:84);c.lineTo(x+17,x<128?84:65);c.stroke()
-  }
- }
- if(open||g.mood==='wow')dot(128,169,15,19,ink)
- else{
-  c.lineWidth=9;c.lineCap='round';c.strokeStyle=ink;c.beginPath()
-  c.moveTo(106,167);c.quadraticCurveTo(128,g.mood==='happy'?201:139,150,167);c.stroke()
- }
- g.map.needsUpdate=true
+ const height=g.bean.update(t,{walk:walk&&focus<.1?g.direction||1:0,floating,lips:g.talk.lips(),dragged:g.drag!=null,view:yaw,x:pos.x,y:pos.y+lift,z:pos.z})
+ // Anchor the speech bubble to the head on screen.
+ const base=pos.y+g.body.position.y+1.2*(height||0),x=pos.x+g.body.position.x,z=pos.z+g.body.position.z
+ const sx=v=>(v.x+1)*innerWidth/2,sy=v=>(1-v.y)*innerHeight/2
+ const top=sy(projected.set(x,base+1.72,z).project(camera))
+ across.set(x+Math.cos(yaw),base+.8,z-Math.sin(yaw)).project(camera)
+ projected.set(x,base+.8,z).project(camera)
+ g.talk.place({x:sx(projected),top,middle:sy(projected),radius:sx(across)-sx(projected),above:focus>.5})
 }
 const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),-1.24),hit=new T.Vector3()
 const canvas=renderer.domElement
@@ -473,10 +442,12 @@ canvas.addEventListener('pointerup',e=>{
  if(gesture?.id!==e.pointerId)return
  const now=performance.now()
  if(guide.drag==null&&now-gesture.start<420&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)<8){
-  if(!reduced.matches)guide.press=now
   if(tap&&now-tap.at<=400&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<32){
    tap=null;canvas.dispatchEvent(new Event('guideoptions'))
-  }else tap={at:now,x:e.clientX,y:e.clientY}
+  }else{
+   tap={at:now,x:e.clientX,y:e.clientY}
+   if(!reduced.matches)guide.bean.play('jump')
+  }
  }else tap=null
  if(gesture.motion)guide.motion=gesture.motion
  gesture=null;guide.drag=null;guide.released=now
@@ -551,15 +522,8 @@ function pop(age,delay){
  const u=T.MathUtils.clamp((age-delay)/.46,0,1)
  return 1+(u-1)**2*(2.48*(u-1)+1.48)
 }
-// Integrate a smooth velocity ramp at both ends of a single move.
-// Sample the shared clock directly so skipped frames cannot accumulate drift.
-function travel(progress,count){
- const ramp=Math.min(.88,count*.32),left=count-progress
- const u=Math.min(progress,left)/ramp
- const distance=u<1?ramp*u*u*u*(1-.5*u):Math.min(progress,left)-ramp*.5
- const p=count*distance/(count-ramp)
- return progress<left?p:count-p
-}
+// One clock for contact, flight and tile lights, even when a frame is skipped.
+const toeOff=.18
 function animateTable(age,angle,t,pos,roll,progress){
  const now=performance.now()
  const intro=age<2.25,refresh=intro||entering
@@ -568,14 +532,21 @@ function animateTable(age,angle,t,pos,roll,progress){
  const index=(pos+reached)%positions.length
  const moving=roll&&progress>0&&reached<roll.n
  const landing=roll&&reached===roll.n
- const since=landing?roll.age-R.timing.walk-roll.n*R.timing.step:0
+ const since=roll?Math.max(0,roll.age-R.timing.walk-reached*R.timing.step):0
  // The same clock drives the pawn and the tiles, even after dropped frames.
  const impact=landing?T.MathUtils.clamp(since/.35,0,1):1
  const punch=landing&&!reduced.matches?Math.sin(pi*impact)**2:0
  let mask=0
- if(landing&&impact<1&&!reduced.matches){
-  contactLift[index]=-.042*punch
-  mask=1<<index
+ if(reached&&!reduced.matches){
+  const duration=landing?.24:.112
+  const u=Math.min(1,since/duration)
+  if(u<1){
+   // The tile yields on contact and returns flush, never rising above the board.
+   const peak=landing?.31:.36
+   const press=u<peak?1-(1-u/peak)**2:1-T.MathUtils.smoothstep(u,peak,1)
+   contactLift[index]=-(landing?.085:.058)*press
+   mask=1<<index
+  }
  }
  const dirty=lastContact|mask
  lastContact=mask
@@ -590,7 +561,7 @@ function animateTable(age,angle,t,pos,roll,progress){
   const jump=4*flight*(1-flight)
   const squeeze=u<.15?Math.sin(pi*u/.15):u<.7?-.85*Math.sin(pi*flight):u<.84?.79*Math.sin(pi*(u-.7)/.14):-.26*Math.sin(pi*(u-.84)/.16)
   const scale=pop(age,.18+i*.035)
-  const w=scale*(1+squeeze*.19+lift*.31),h=scale*(1-squeeze*.78+lift*.6)
+  const w=scale*(1+squeeze*.19-lift*.22),h=scale*(1-squeeze*.78+lift*.6)
   for(const {attr,rest,stride} of batches){
    const face=attr===badges.geometry.attributes.position
    if(!touched&&!face&&!refresh&&time==null)continue
@@ -612,7 +583,7 @@ function animateTable(age,angle,t,pos,roll,progress){
   m.scale.setScalar(size*r*pop(age,1.77));m.material.opacity=opacity
  }
  const pulse=reduced.matches?0:.025*Math.sin(4*t)
- const cross=moving&&!reduced.matches?T.MathUtils.smoothstep(progress-reached,.06,.94):0
+ const cross=moving&&!reduced.matches?T.MathUtils.smoothstep(progress-reached,toeOff,.97):0
  light(aura,index,moving?1.04-.1*cross:1.04+pulse+.19*punch,1-cross)
  trail.visible=!!moving&&!reduced.matches
  if(trail.visible)light(trail,(index+1)%positions.length,.94+.1*cross,cross)
@@ -659,36 +630,36 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
  tableRoot.position.y=.27*Math.sin(pi*pulse)
  tableRoot.scale.y=1-.105*Math.sin(4*pi*pulse)*(1-pulse)
  const elapsed=roll?roll.age-R.timing.walk:0
- const raw=roll?T.MathUtils.clamp(elapsed/R.timing.step,0,roll.n):0
- const progress=roll&&!reduced.matches?travel(raw,roll.n):raw
+ const progress=roll?T.MathUtils.clamp(elapsed/R.timing.step+1e-8,0,roll.n):0
  animateTable(age,yaw,t,pos,roll,progress)
- let [x,z]=positions[pos],f=0,glide=0,leanX=0,leanZ=0
+ const i=Math.floor(progress),index=(pos+i)%positions.length
+ let [x,z]=positions[index],f=0,arc=0,leanX=0,leanZ=0,activity=0
+ const press=contactLift[index]
+ let support=press
  if(roll){
   f=Math.min(1,roll.age/1.24)
-  const i=Math.min(roll.n-1,Math.floor(progress)),u=progress-i,n=positions.length
-  const a=positions[(pos+i)%n],b=positions[(pos+i+1)%n]
-  const prev=i?positions[(pos+i+n-1)%n]:null
-  const next=i+1<roll.n?positions[(pos+i+2)%n]:null
-  // C1 tangents keep the base centered through the four corners and tile zero.
-  const dx=b[0]-a[0],dz=b[1]-a[1]
-  const ax=prev?(b[0]-prev[0])*.5:dx,az=prev?(b[1]-prev[1])*.5:dz
-  const bx=next?(next[0]-a[0])*.5:dx,bz=next?(next[1]-a[1])*.5:dz
-  const blend=u*u*(3-2*u),out=u*(1-u)**2,into=u*u*(1-u)
-  x=a[0]+dx*blend+out*ax-into*bx
-  z=a[1]+dz*blend+out*az-into*bz
-  if(!reduced.matches){
-   const brake=roll.n-raw
-   glide=T.MathUtils.smoothstep(raw,0,.82)*T.MathUtils.smoothstep(brake,0,.82)
-   const weight=.106*glide-.064*Math.sin(pi*Math.min(1,raw/.66))+.075*Math.sin(pi*Math.min(1,brake/.76))
-   leanX=(az+(bz-az)*blend)*weight
-   leanZ=-(ax+(bx-ax)*blend)*weight
+  const remaining=roll.n*R.timing.step-elapsed
+  activity=T.MathUtils.smoothstep(elapsed,-.11,0)*T.MathUtils.smoothstep(remaining,-.34,0)
+  if(i<roll.n&&progress>0){
+   const b=positions[(index+1)%positions.length],dx=b[0]-x,dz=b[1]-z
+   const u=reduced.matches?progress-i:T.MathUtils.clamp((progress-i-toeOff)/(1-toeOff),0,1)
+   const travel=u*(.72+.28*u*(3-2*u))
+   x+=dx*travel;z+=dz*travel
+   if(!reduced.matches){
+    arc=4*u*(1-u)
+    // Tip back on takeoff, then lean into the landing along the current edge.
+    const tilt=-.17*Math.sin(2*pi*u)
+    leanX=dz*tilt;leanZ=-dx*tilt
+    support*=1-T.MathUtils.smoothstep(u,0,.14)
+   }
   }
  }
- const arrival=roll&&progress===roll.n?contactLift[(pos+roll.n)%positions.length]:0
- pawn.position.set(x,.25+arrival*1.12,z)
- token.position.set(0,.031+.018*glide+(reduced.matches?0:(1-glide)*.022*Math.sin(3*t)),0)
- token.scale.set(.76,.76+.48*arrival,.76)
- token.rotation.set(leanX,yaw+(reduced.matches?0:.19*(1-glide)*Math.sin(2*t)),leanZ,'ZXY')
+ const idle=reduced.matches?0:1-activity
+ pawn.position.set(x,.25+support*1.12,z)
+ token.position.set(0,.031+.39*arc+idle*.022*Math.sin(3*t),0)
+ const stretch=.028*arc+support*1.05
+ token.scale.set(.76-.45*stretch,.76+stretch,.76-.45*stretch)
+ token.rotation.set(leanX,yaw+.19*idle*Math.sin(2*t),leanZ,'ZXY')
  pawn.scale.setScalar(pop(age,1.77))
  const twirl=Math.min(1,(performance.now()-spin)/830)
  if(twirl<1&&!roll){
