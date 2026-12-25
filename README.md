@@ -26,6 +26,14 @@ Người điều phối thao tác thay các ghế. Trình duyệt không xác th
 
 room.cjs là relay thử nghiệm chat và đồng hồ cho mạng tin cậy, không đồng bộ trạng thái ván. Chạy node room.cjs rồi mở http://127.0.0.1:4186/?room=beach01 để thử trên hai tab. Chưa kiểm thử hiệu năng trên Android thật.
 
+## Bạn nhỏ 3D
+
+Menu → Bật bạn nhỏ 3D. Chạm để nhảy, kéo để di chuyển, chạm hai lần để chọn hành động, cảm xúc và màu. Khi chọn thẻ cảm xúc, bạn nhỏ diễn một trong tám cảm xúc theo bảng feelingMoods trong app.js. Dáng và nhịp của từng chuyển động nằm trong CLIPS ở bean.js. Bong bóng thoại và khẩu hình theo từng chữ nằm ở talk.js: tin nhắn trong khung trò chuyện, nút Nói và lúc chọn thẻ cảm xúc đều được bạn nhỏ đọc lên.
+
+Xem riêng từng chuyển động: mở BanNho.html. Dựng lại trang này bằng `node preview.cjs`.
+
+Ghi chú về phong cách nhân vật nằm trong docs/memory.
+
 ## Sửa và kiểm tra
 
 Dùng Node.js 22.17 trở lên và npm. Không cần Node.js để mở các HTML đã đóng gói.

@@ -1,4 +1,6 @@
 import {shore,shoreZ} from './shore.js'
+import {createBean} from './bean.js'
+import {createTalk} from './talk.js'
 import {felt,woodgrain,tile} from './textures.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -239,33 +241,25 @@ let guide
 export function enableGuide(){
  if(!guide)guide=createGuide()
  guide.root.visible=!guide.root.visible
+ if(guide.root.visible)guide.bean.play('wave')
+ else guide.talk.stop()
  return guide.root.visible
 }
+const moods={angry:'angry',hope:'anticipation',happy:'joy',trust:'trust',fear:'fear',wow:'surprise',sad:'sadness',disgust:'disgust'}
 export function guideAction(kind,value){
  if(!guide?.root.visible)return
- if(kind==='mood')guide.mood=value
- if(kind==='talk')guide.talk=performance.now()+1700
+ if(kind==='mood')guide.bean.play(moods[value]||value)
+ if(kind==='talk')guide.talk.say(value)
  if(kind==='motion')guide.motion=value
+ if(kind==='tint')guide.bean.tint(value)
 }
 function createGuide(){
- const root=group(),body=group(root),head=group(body,0,.67,0)
+ const root=group(),body=group(root)
  root.visible=false;root.position.set(-1.85,.14,-.42)
- const state={root,body,head,mood:'happy',motion:'float',talk:0,feet:[],hands:[]}
- const bean=mesh(head,new T.SphereGeometry(.57,20,14),'#59debd',0,0,0)
- bean.scale.z=.81
- for(const sign of [-1,1]){
-  rock(head,sign>0?'#a6db47':'#58c668',sign*.15,.59,0,.25,.107,.115).rotation.z=sign*.55
-  const foot=group(body,sign*.21,.15,0),hand=group(body,sign*.49,.58,0)
-  rock(foot,gold,0,-.01,.05,.16,.115,.21)
-  rock(hand,white,sign*.12,-.06,.03,.126,.155,.145)
-  bake(foot);bake(hand);state.feet.push(foot);state.hands.push(hand)
- }
- bake(head)
- const face=paint(head,0,0,.475,.89,.75,()=>{},128)
- face.rotation.x=0
- state.map=face.material.map
- state.shadow=shadow(root,0,.003,0,1.8,1.45)
- return state
+ body.scale.setScalar(1.2)
+ const under=shadow(root,0,.003,0,1.9,1.3)
+ under.renderOrder=1
+ return {root,body,bean:createBean(body,{group,mesh,rock,bake,gold,white}),motion:'idle',talk:createTalk(),shadow:under}
 }
 // Signed distance to the rounded board edge, with a short hop down to the sand.
 function edgeDistance(x,z){
@@ -293,8 +287,9 @@ function placeGuide(g,x,z){
  }
  return Math.abs(px-x)+Math.abs(pz-z)>.001
 }
+const across=new T.Vector3()
 function animateGuide(t,focus){
- const g=guide,walk=g.motion==='walk',floating=g.motion==='float',talk=performance.now()<g.talk
+ const g=guide,walk=g.motion==='walk',floating=g.motion==='float'
  const pos=g.root.position
  if(!g.drag&&focus<.1){
   const dir=g.direction||1
@@ -303,7 +298,6 @@ function animateGuide(t,focus){
   if(placeGuide(g,pos.x+dx,pos.z)&&walk&&(pos.x-oldX)*dir<Math.abs(dx)*.5)g.direction=-dir
  }
  g.last=t
- const beat=Math.sin(t*9)
  const behind=pos.x*Math.sin(yaw)+pos.z*Math.cos(yaw)<0
  const clearance=behind?Math.max(0,1.14-edgeDistance(pos.x,pos.z)*.56):0
  let lift=pos.y<0?Math.min(-pos.y+.14,clearance):0
@@ -315,45 +309,21 @@ function animateGuide(t,focus){
   const d=Math.min(...dice.map(({cube})=>Math.hypot(pos.x-cube.position.x,pos.z-cube.position.z)))
   lift=Math.max(lift,.94*(1-T.MathUtils.smoothstep(d,.64,1.19)))
  }
- g.body.position.y=(floating?.45+.14*Math.sin(t*3):walk?.075*Math.abs(beat):.015*Math.sin(t*3))+lift+focus*(.14-pos.y-lift)
- const hop=Math.min(1,(performance.now()-(g.press??-Infinity))/560)
- g.body.position.y+=.56*4*hop*(1-hop)
- g.body.scale.y=1-.18*Math.sin(hop*pi*4)*(1-hop)
+ g.body.position.y=lift+focus*(.14-pos.y-lift)
  g.body.position.x=focus*(-6.3*Math.cos(yaw)+1.2*Math.sin(yaw)-pos.x)
  g.body.position.z=focus*(6.3*Math.sin(yaw)+1.2*Math.cos(yaw)-pos.z)
- g.shadow.position.y=(pos.y<.12?-1.035:.142)-pos.y
+ g.shadow.position.y=(pos.y<.12?-1.035:.19)-pos.y
  g.shadow.visible=focus<.1
  g.shadow.material.opacity=floating?.48:.83
- g.head.rotation.x=-.48
- g.head.rotation.z=.07*Math.sin(t*3)
-  g.body.rotation.y=yaw+(walk?(g.direction||1)*.39:.12*Math.sin(t*2))
- for(let i=0;i<2;i++){
-  g.feet[i].position.z=walk?(i?1:-1)*beat*.2:0
-  g.hands[i].rotation.z=(i?1:-1)*(talk?1+.42*beat:walk?.45*beat:.14*Math.sin(t*3))
- }
- const blink=t%3.4<.12,open=talk&&Math.sin(t*22)>0,key=g.mood+blink+open
- if(key===g.key)return
- g.key=key
- const c=g.map.image.getContext('2d')
- c.clearRect(0,0,256,256)
- function dot(x,y,w,h,color){
-  c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fillStyle=color;c.fill()
- }
- const ink='#17455e'
- dot(128,128,126,117,'#fffae6')
- for(const x of [78,178]){
-  dot(x,115,11,blink?3:20,ink)
-  dot(x+(x<128?-20:20),156,17,9,'#ffa69b')
-  if(g.mood==='angry'){
-   c.strokeStyle=ink;c.lineWidth=9;c.beginPath();c.moveTo(x-17,x<128?65:84);c.lineTo(x+17,x<128?84:65);c.stroke()
-  }
- }
- if(open||g.mood==='wow')dot(128,169,15,19,ink)
- else{
-  c.lineWidth=9;c.lineCap='round';c.strokeStyle=ink;c.beginPath()
-  c.moveTo(106,167);c.quadraticCurveTo(128,g.mood==='happy'?201:139,150,167);c.stroke()
- }
- g.map.needsUpdate=true
+ if(g.press!==g.pressed){g.pressed=g.press;g.bean.play('jump')}
+ const height=g.bean.update(t,{walk:walk&&focus<.1?g.direction||1:0,floating,lips:g.talk.lips(),dragged:g.drag!=null,view:yaw,x:pos.x,y:pos.y+lift,z:pos.z})
+ // Anchor the speech bubble to the head on screen.
+ const base=pos.y+g.body.position.y+1.2*(height||0),x=pos.x+g.body.position.x,z=pos.z+g.body.position.z
+ const sx=v=>(v.x+1)*innerWidth/2,sy=v=>(1-v.y)*innerHeight/2
+ const top=sy(projected.set(x,base+1.72,z).project(camera))
+ across.set(x+Math.cos(yaw),base+.8,z-Math.sin(yaw)).project(camera)
+ projected.set(x,base+.8,z).project(camera)
+ g.talk.place({x:sx(projected),top,middle:sy(projected),radius:sx(across)-sx(projected),above:focus>.5})
 }
 const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),-1.24),hit=new T.Vector3()
 const canvas=renderer.domElement

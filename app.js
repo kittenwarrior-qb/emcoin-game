@@ -2,6 +2,8 @@ const feelings=[["Giận dữ","Giận dữ là cảm xúc khi bạn cảm thấ
 import {frame,enableGuide,guideAction,touchedGuide,boardHit,deckOrigin,toggleNumbers,rotateBoard,busy,lite,idleMotion} from './world.js'
 import {createClock,installChat,notify} from './play.js'
 const prompts=['ở trường học','với thầy cô','với bạn bè','ở nhà','với cha mẹ','với anh, chị, em','với ông bà','khi giúp đỡ ai đó','khi bạn làm điều sai','với nhóm bạn học','với người bạn thương yêu','trên mạng xã hội','trong chuyến đi chơi xa','khi làm việc nhóm','khi làm một việc tốt']
+// One of the guide's eight feelings for each of the 32 cards, in card order.
+const feelingMoods='angry hope happy trust fear wow sad disgust angry angry angry hope hope happy happy happy happy trust trust fear fear fear fear wow wow sad sad sad sad sad disgust disgust'.split(' ')
 const $=id=>document.getElementById(id)
 let guideOn=false
 let redrawUntil=0
@@ -22,7 +24,7 @@ const clock=createClock(()=>{
 const resetChat=installChat(message=>speak(message),clock)
 function speak(message){
  if(!guideOn)return
- guideAction('talk');notify(message.slice(0,52))
+ guideAction('talk',message)
 }
 const R=window.EmCoinRules,ui=document.querySelector('#ui'),shade=document.querySelector('#shade')
 const icons={menu:'M4 6h16M4 12h16M4 18h16',book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',dice:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M8 8h.3M16 8h.3M12 12h.3M8 16h.3M16 16h.3',view:'M2 12Q12-3 22 12 12 27 2 12M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0'}
@@ -222,7 +224,7 @@ document.addEventListener('click',async e=>{
  if(key==='limit'){clock.set(n);return show('menu')}
  if(key==='guide'){
   guideOn=enableGuide()
-  show();if(guideOn)notify('Chạm hai lần để mở tùy chọn · Kéo để di chuyển')
+  show();if(guideOn){speak('Chào bạn! Mình chơi cùng nhé!');notify('Chạm hai lần để mở tùy chọn · Kéo để di chuyển')}
   return
  }
  if(key==='hideTools'){$('guideTools').hidden=true;return}
@@ -233,9 +235,9 @@ document.addEventListener('click',async e=>{
  if(key==='pick'){
   s.emotions=s.emotions.includes(n)?s.emotions.filter(v=>v!==n):[...s.emotions,n]
   if(s.emotions.includes(n)){
-   $('mood').value=[1,8,9,10,11,31,32].includes(n)?'angry':[5,7,21,22,26,28,29].includes(n)?'sad':[6,24,25].includes(n)?'wow':'happy'
+   $('mood').value=feelingMoods[n-1]
    guideAction('mood',$('mood').value)
-   speak(feelings[n-1][0])
+   speak(feelings[n-1][0]+'! Kể mình nghe nhé.')
   }
   return syncPicks()
  }
@@ -393,7 +395,10 @@ document.querySelector('canvas').addEventListener('guideoptions',()=>{
 })
 $('motion').onchange=e=>guideAction('motion',e.target.value)
 $('mood').onchange=e=>guideAction('mood',e.target.value)
-$('speak').onclick=()=>speak('Mình đang lắng nghe!')
+$('tint').oninput=e=>guideAction('tint',e.target.value)
+const lines=['Mình đang lắng nghe!','Bạn cứ kể từ từ, mình ở đây nè.','Cảm xúc nào cũng được chào đón hết!','Mình cùng chơi tiếp nhé?']
+let line=0
+$('speak').onclick=()=>speak(lines[line++%lines.length])
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return
  if(!$('chat').hidden)$('chat').hidden=true
