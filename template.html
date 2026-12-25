@@ -61,7 +61,6 @@ body:after{display:none}
 #character img,#character video{width:100%;max-height:100%;object-fit:contain}
 .center{left:50%}
 .heading span{display:inline-block;color:#dcab56;margin:0 .7rem;font-size:1.35rem;vertical-align:middle}
-@keyframes deal{0%{opacity:0;transform:translate(-19vw,18vh) rotateY(-95deg) rotateZ(-16deg) scale(.36)}65%{opacity:1;transform:translateY(-1.2vh) rotateY(8deg) rotateZ(2deg) scale(1.025)}100%{transform:none}}
 .actions,.hand{display:flex;justify-content:center;align-items:center;gap:1.1rem}
 .actions button{font-size:1.18rem;padding:.8rem 1.9rem}
 .actions b{font-size:1.1rem;color:#31637d}
@@ -73,8 +72,6 @@ body:after{display:none}
 html,body{height:100%}
 #character{z-index:1}
 .actions button:not(.primary){color:white;background:#286180}
-@keyframes deal{0%{opacity:0;transform:translate(-16vw,19vh) rotateY(-180deg) rotateZ(-14deg) scale(.34)}24%{opacity:1;transform:translate(-9vw,4vh) rotateY(-155deg) rotateZ(-9deg) scale(.65)}74%{transform:translateY(-1vh) rotateY(7deg) rotateZ(1deg) scale(1.02)}100%{transform:none}}
-.heroCard{animation-duration:.8s;animation-timing-function:cubic-bezier(.25,.64,.25,1)}
 #character svg{width:100%;height:auto;max-height:100%;overflow:visible;stroke:none;fill:none;position:absolute;bottom:8%;filter:drop-shadow(0 .45rem .35rem #3889a227)}
 #buddy{animation:float 3.3s ease-in-out infinite;transform-origin:110px 195px}
 #eyes{transform-origin:120px 116px;animation:blink 4.6s linear infinite}
@@ -123,9 +120,7 @@ html,body{height:100%}
 .stage .grid button .face{border-color:white}
 
 .stage textarea{background:white;border:1px solid #f4ddb0;max-width:100%;line-height:1.7}
-.heroCard{position:relative;transform-style:preserve-3d;animation:deal .82s ease-out both}
 .heroCard img,.hand.story img{display:block;height:54vh;width:auto;max-height:none;max-width:none;border-radius:1.15rem;box-shadow:0 .58rem 1.5rem #1b647333,0 .2rem #aad4d8;backface-visibility:hidden}
-.reverse{position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden}
 .hand{gap:min(2vw,3.2vh);perspective:900px}
 .hand.story img{height:min(41vh,28vw)}
 .hand.story>div:only-child img{height:54vh}
@@ -339,7 +334,6 @@ body.lite #shade.stage[data-step=library]{background:radial-gradient(ellipse,#e5
 #ui .roster .seat.online{box-shadow:0 0 0 .13rem #4cd6b4}
 #ui .roster .seat.self{outline:.19rem solid #8c68e3}
 #ui .health b{font-family:Q}
-#deckCue{position:fixed;pointer-events:none;transform:translate(-50%,-100%);font:2.2rem Q;color:#fff;filter:drop-shadow(0 .13rem .17rem #305379);line-height:1}
 body:not(.reading) #notice:not(:empty){bottom:24%}
 @media(max-height:480px){#chat{height:83%;top:12%}.dock .cta,.miniAction,.friend{min-height:34px}.friend{min-width:37px}.roster b{font-size:11px}#ui .player{padding-right:.6rem}#ui .player .face{width:2.8rem;height:2.8rem}.hint{max-width:61vw}}
 
@@ -356,7 +350,15 @@ body:has(.peers .friend:nth-child(7)) #notice:not(:empty){bottom:36%}
  #ui .wallet.ready{min-height:38px}
  #ui .player{min-height:38px}
 }
-#changeRoom{display:flex;gap:.6rem;justify-content:center;align-items:center;margin:1rem auto}#changeRoom input{font:inherit;color:#174861;padding:.72rem 1rem;border:none;border-radius:2rem;width:14rem}</style>
+#changeRoom{display:flex;gap:.6rem;justify-content:center;align-items:center;margin:1rem auto}#changeRoom input{font:inherit;color:#174861;padding:.72rem 1rem;border:none;border-radius:2rem;width:14rem}#shade.stage.draw-card{background:transparent;backdrop-filter:none}
+body:has(#shade.draw-card) #ui{visibility:hidden}
+.draw-card .heroCard img{height:59vh;border-radius:2.25vh;box-shadow:0 .23rem #b1dadc,0 1rem 2.2rem #27204755}
+.draw-card .heading{background:#fffdf6f7;color:#194960;border-radius:2rem;padding:.48rem 1.35rem;font-size:1.55rem;text-shadow:none;box-shadow:0 .2rem .8rem #1233}
+.draw-card .heading small{color:#32607a;margin-top:.12rem}
+.draw-card .actions,.draw-card .heading,.draw-card .heroCard{transition:opacity .18s}
+.draw-card.dealing .heroCard,.draw-card.dealing .actions{visibility:hidden}
+.draw-card.dealing .heading,.draw-card.dealing .actions{opacity:0}
+</style>
 <div id="pace" hidden><i id="timerRing"></i><b id="time"></b><span id="progress"></span></div>
 <div id="tools"><button id="openChat" class="round" title="Trò chuyện" aria-label="Trò chuyện"><svg viewBox="0 0 24 24"><path d="M6 18l-3 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H6zM7 9h10M7 13h6"/></svg><span id="unread"></span></button></div>
 <aside id="chat" hidden><h2>Nhóm mình</h2>

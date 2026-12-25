@@ -1,3 +1,4 @@
+import {makeDraw} from './deal.js'
 import {makeTotal,scoreSpace} from './total.js'
 import {shore,shoreZ} from './shore.js'
 import {felt,woodgrain,tile} from './textures.js'
@@ -272,6 +273,50 @@ for(const obj of [...scene.children]){
  if(obj!==tableRoot&&obj!==beach.landscape&&!obj.isLight)tableRoot.add(obj)
 }
 const updateTotal=makeTotal(scene)
+const draw=makeDraw(scene,camera)
+const deckHalo=paint(tableRoot,0,0,0,2.44,3.22,c=>{
+ c.scale(256/244,256/322)
+ c.beginPath();c.roundRect(44,44,156,234,12)
+ c.shadowColor='#ffa000';c.shadowBlur=24;c.lineWidth=21;c.strokeStyle='#ffb82bc9';c.stroke()
+ c.shadowColor='#fff254';c.shadowBlur=13;c.lineWidth=13;c.strokeStyle='#ffe74b';c.stroke()
+ c.shadowBlur=7;c.strokeStyle='#fffda8';c.lineWidth=6;c.stroke()
+ c.strokeStyle='white';c.lineWidth=5;c.stroke()
+ for(const [x,y,r] of [[46,48,24],[69,23,10],[199,265,21]]){
+  c.beginPath();c.moveTo(x,y-r)
+  for(const [a,b] of [[1,0],[0,1],[-1,0],[0,-1]])c.quadraticCurveTo(x,y,x+a*r,y+b*r)
+  c.fillStyle='white';c.fill()
+ }
+},192,256)
+deckHalo.renderOrder=5
+const deckArrow=paint(tableRoot,0,0,0,1.03,1.03,c=>{
+ c.beginPath();c.moveTo(128,203);c.lineTo(43,77);c.lineTo(213,77);c.closePath()
+ c.lineJoin='round';c.lineWidth=30
+ c.shadowBlur=18;c.shadowColor='#62312099';c.shadowOffsetY=12
+ c.strokeStyle='#fff';c.stroke();c.shadowColor='transparent'
+ const fill=c.createLinearGradient(0,75,0,206)
+ fill.addColorStop(0,'#ffeb59');fill.addColorStop(1,'#ff822e')
+ c.fillStyle=fill;c.fill()
+ c.lineWidth=9;c.strokeStyle='#ffac29';c.stroke()
+ c.strokeStyle='#fff9b6';c.lineCap='round'
+ c.beginPath();c.moveTo(78,98);c.lineTo(174,98);c.stroke()
+},128)
+deckArrow.material.depthTest=false
+deckArrow.renderOrder=10
+deckArrow.visible=deckHalo.visible=false
+let cueDeck=null,cueTime=0
+export function setDrawCue(type){
+ const d=decks.find(d=>d.type===type)
+ if(d!==cueDeck){
+  cueTime=performance.now()/1000
+  if(cueDeck){cueDeck.release=cueTime;cueDeck.releasePulse=cueDeck.pulse}
+ }
+ cueDeck=d
+ deckArrow.visible=deckHalo.visible=!!d
+}
+export function revealCard(type,img){
+ if(!reduced.matches)draw.start(decks.find(d=>d.type===type).top,img)
+}
+export const cancelDraw=draw.stop
 let tablePress=-Infinity
 let guide
 export function enableGuide(){
@@ -463,7 +508,7 @@ export function rotateBoard(delta,vertical=0,ratio=1){
  magnification=T.MathUtils.clamp(magnification*ratio,beach.backdrop?.49:.89,1.085)
 }
 export function idleMotion(){return !reduced.matches}
-export function busy(){return hops.size||beach.busy()||performance.now()-Math.max(spin,tablePress)<840}
+export function busy(){return draw.busy||hops.size||beach.busy()||performance.now()-Math.max(spin,tablePress)<840}
 export function deckOrigin(type){
  const d=decks.find(d=>d.type===type)
  const p=d.top.getWorldPosition(new T.Vector3())
@@ -475,13 +520,14 @@ export function boardHit(e,press=false){
  aim(e)
  const now=performance.now()
  if(guide?.root.visible&&ray.intersectObject(guide.body,true).length)return 'guide'
+ if(cueDeck&&ray.intersectObject(deckArrow).length)return press?deckOrigin(cueDeck.type):cueDeck.type
  if(ray.intersectObject(token,true).length){
   if(press&&!reduced.matches){spin=now;hops.set(occupied,now)}
   return 'coin'
  }
  if(dice.some(d=>ray.intersectObject(d.body,true).length))return 'die'
  for(const d of decks)if(ray.intersectObject(d.deck,true).length){
-  if(press&&!reduced.matches)d.time=now
+  if(press&&d!==cueDeck&&!reduced.matches)d.time=now
   return press?deckOrigin(d.type):d.type
  }
  const badge=badges.visible&&ray.intersectObject(badges)[0]
@@ -576,7 +622,7 @@ function animateTable(age,angle,t,pos,roll){
  }
  lastYaw=angle;entering=intro
  deckShade.material.opacity=.45*T.MathUtils.smoothstep(age,1.09,1.69)
- for(const d of decks)if(refresh||d.time!=null||!reduced.matches){
+ for(const d of decks)if(refresh||d===cueDeck||d.time!=null||!reduced.matches){
   const u=d.time==null?1:Math.min(1,(now-d.time)/420),v=Math.sin(pi*2*u)*(1-u)
   const k=pop(age,{sit:1.09,emo:1.21,ref:1.33,care:1.45}[d.type])
   d.deck.scale.set(1+.09*v,1-.48*v,1+.09*v).multiplyScalar(k)
@@ -584,6 +630,23 @@ function animateTable(age,angle,t,pos,roll){
   d.deck.position.y=.13+Math.sin(pi*Math.min(1,k))*.39+float+.29*Math.sin(pi*u)
   
   d.deck.rotation.z=.09*v
+  const dt=Math.max(0,t-cueTime),strength=reduced.matches?1:T.MathUtils.smoothstep(dt,0,.32)
+  if(d===cueDeck){
+   d.pulse=reduced.matches?0:(.5-.5*Math.cos(dt*4.65))*strength
+  }else if(d.pulse){
+   d.pulse=d.releasePulse*(1-T.MathUtils.smoothstep(t-d.release,0,.28))
+  }
+  if(d.pulse){
+   d.deck.position.y+=.145*d.pulse
+   d.deck.rotation.z+=.031*d.pulse
+  }
+  if(d===cueDeck){
+   const pulse=d.pulse
+   deckHalo.position.copy(d.deck.position);deckHalo.position.y+=.3
+   deckHalo.quaternion.copy(d.deck.quaternion);deckHalo.rotateX(-pi/2)
+   deckHalo.material.opacity=strength*(.76+.24*pulse)
+   deckHalo.scale.setScalar(k*(1+.036*pulse))
+  }
   if(u===1)d.time=null
  }
 }
@@ -654,11 +717,19 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
  beach.update(yaw+shot*.19,reduced.matches?0:t)
  camera.lookAt(0,0,0)
  marker.quaternion.copy(camera.quaternion);burst.quaternion.copy(camera.quaternion)
+ if(cueDeck){
+  const bob=reduced.matches?0:.16*(1+Math.sin((t-cueTime)*6.4))
+  deckArrow.quaternion.copy(camera.quaternion)
+  deckArrow.position.copy(deckHalo.position)
+  deckArrow.translateY(.43+1.12*Math.sin(elevation)+bob)
+  deckArrow.material.opacity=Math.min(1,deckHalo.material.opacity*1.45)
+ }
  camera.updateProjectionMatrix()
  camera.projectionMatrix.elements[9]=-((beach.backdrop?.66:1.45)+focus*.18-1.23*forest)/(2*distance*Math.tan(T.MathUtils.degToRad(camera.fov/2)))
  const scoreEdge=scoreSpace(camera,roll,depth,elevation,distance,R.timing)
  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
  if(guide?.root.visible){camera.updateMatrixWorld();animateGuide(t,focus)}
+ draw.update(t)
  updateTotal(roll,camera,reduced.matches,R.timing,scoreEdge)
  beach.backdrop?.(renderer,camera)
  renderer.render(scene,camera)
