@@ -26,7 +26,7 @@ const assert=require('node:assert/strict')
   assert.equal(await p.locator('.purse.paid').count(),2)
   assert.ok(await p.locator('.purse').evaluateAll(list=>list.every(el=>el.getBoundingClientRect().left>=0&&el.getBoundingClientRect().right<=innerWidth)))
   assert.ok(await p.locator('#say small').isVisible())
-  await click('next');await phase('round')
+  await click('next');await phase('journal-after')
  }
  assert.deepEqual(errors,[])
  console.log('fund ok')

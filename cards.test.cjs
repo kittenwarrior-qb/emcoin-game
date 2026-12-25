@@ -15,6 +15,15 @@ server.listen(0,async()=>{
   await phase('journal-before');await move('next');await phase('roles');await same(0);await move('next');await phase('roll')
   await move('go');await phase('effect');await all('close');await ps[0].waitForTimeout(2600);
   await move('next');await phase('situation');await ps[0].waitForTimeout(1500);await all('close');await same(1);
+  // A card can be pulled away; let go, it returns to its place and nothing opens.
+  {
+   const p=ps[2],id=await ids(p),at=()=>p.evaluate(id=>cardAt(id),id)
+   await p.waitForFunction(id=>cardAt(id),id);await p.waitForTimeout(700)
+   const [x,y]=await at();await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+220,y+20,{steps:8});await p.waitForTimeout(500)
+   assert.ok((await at())[0]>x+150,'card follows the pointer');await p.mouse.up()
+   await p.waitForFunction(([id,x,y])=>{const c=cardAt(id);return c&&Math.hypot(c[0]-x,c[1]-y)<9},[id,x,y],{timeout:4000})
+   assert.equal(await p.locator('.heroCard').count(),0)
+  }
   // Reopen by a real tap on the floating card, on one phone only.
   const touch=async(p,id)=>{await p.waitForFunction(id=>cardAt(id),id);await p.waitForTimeout(700);await p.mouse.click(...await p.evaluate(id=>cardAt(id),id))}
   await touch(ps[0],await ids(ps[0]))

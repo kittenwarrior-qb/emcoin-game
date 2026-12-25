@@ -44,7 +44,7 @@ test('all 8 tile branches in all 6 group sizes',()=>{
   if(!['lucky','rest','hug'].includes(k))expected.push('situation','emotion','story','connector','reflection','responses')
   expected.push('deposit')
   if(k==='normal')expected.push('shuffle')
-  expected.push('round','journal-after','journal-before')
+  expected.push('journal-after','roll')
   for(const step of expected){
    assert.equal(s.phase,step,k)
    if(step==='silence'){

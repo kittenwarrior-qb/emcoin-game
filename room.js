@@ -1,7 +1,10 @@
 const params=new URLSearchParams(location.search)
-export const network=!!document.querySelector('meta[name="emcoin-room"]')
-export const code=network?(/^[a-zA-Z0-9_-]{4,32}$/.test(params.get('room')||'')?params.get('room'):'emcoin'):''
-export function connectRoom(receive,chat,status){
+// Set by the emcoin-client page before the game loads: {code, connect, invite, leave}. No code means one shared device.
+export const client=window.emcoinClient
+export const network=!!client?.code||!!document.querySelector('meta[name="emcoin-room"]')
+export const code=client?.code||(network?(/^[a-zA-Z0-9_-]{4,32}$/.test(params.get('room')||'')?params.get('room'):'emcoin'):'')
+export function connectRoom(receive,chat,status,notice){
+ if(client)return client.connect(receive,chat,status,notice)
  const key='seat:'+code
  let socket,rev=-1,me=-1
  function open(){

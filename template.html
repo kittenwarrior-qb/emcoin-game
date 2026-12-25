@@ -1,5 +1,38 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>EmCoin · Đảo Trao Gửi</title>
+<script>
+// Phones: iPhone browsers cannot lock the screen sideways, so the game runs in a full-page frame that this page can turn itself.
+// Everything inside the frame sees an ordinary landscape screen, and turning never reloads the game.
+if(top===self&&matchMedia('(pointer:coarse)').matches&&!location.search.includes('render'))(()=>{
+ window.emcoinShell=true
+ const root=document.documentElement,frame=document.createElement('iframe'),key='emcoin:turned'
+ let turned=false
+ try{turned=!!sessionStorage.getItem(key)}catch{}
+ root.classList.add('shell')
+ frame.allow='fullscreen; clipboard-write; web-share';frame.title=document.title
+ function fit(){
+  // A phone keyboard makes the page shorter; that is not the phone being turned.
+  try{if(frame.contentDocument.activeElement.matches('input,textarea'))return}catch{}
+  const w=innerWidth,h=innerHeight,turn=turned&&h>w
+  Object.assign(frame.style,{width:(turn?h:w)+'px',height:(turn?w:h)+'px',transform:turn?'translateX('+w+'px) rotate(90deg)':'none'})
+ }
+ addEventListener('resize',fit)
+ addEventListener('message',async e=>{
+  if(e.source!==frame.contentWindow||e.data!=='emcoin:turn')return
+  turned=true
+  try{sessionStorage.setItem(key,'1')}catch{}
+  // Android can turn the real screen. Where that is refused, turn the frame.
+  try{await root.requestFullscreen();await screen.orientation.lock('landscape')}catch{}
+  fit()
+ })
+ fit();frame.src=location.href;root.append(frame)
+})()
+else if(top!==self)document.documentElement.classList.add('framed')
+</script>
 <style>
+.shell,.shell body{margin:0;overflow:hidden;background:#164f6b}.shell body{display:none}
+.shell iframe{position:fixed;left:0;top:0;border:0;transform-origin:0 0}
+#rotate button{display:none}
+.framed #rotate button{display:block;margin:auto;padding:.7em 1.5em;border:0;border-radius:2em;background:#ffb52e;color:#4a2a08;font:max(18px,4.6vw) Q;box-shadow:0 .2em #c97c12}
 @font-face{font-family:Q;src:url(Quicksand-Bold.woff2)}
 *{box-sizing:border-box}body{margin:0;overflow:hidden;color:white;background:#25879f;font:1rem Q,Arial}html{font-size:min(2.32vh,1.36vw)}canvas,#ui,#shade{position:absolute;inset:0;width:100%;height:100%}
 #ui{background:linear-gradient(#073a6377,transparent 19%,transparent 78%,#09345588);pointer-events:none}
@@ -272,7 +305,7 @@ body:has([data-step=library]) #ui{visibility:hidden}
 .noNumbers [data-a=view]::after{content:'';position:absolute;width:65%;height:.14rem;border-radius:1rem;background:currentColor;transform:rotate(-45deg);box-shadow:0 .1rem white}
 [data-a=view]{position:relative}
 #ui,#tools{transition:opacity .38s}
-.intro #ui,.intro #tools{opacity:0;visibility:hidden}
+.joining #ui,.intro #ui,.intro #tools{opacity:0;visibility:hidden}
 canvas{cursor:grab}
 body:is(.lite,.plain) #shade.stage{backdrop-filter:none}
 body.lite #shade.stage[data-step=library]{background:radial-gradient(ellipse,#e5fffbef,#effffe82)}
@@ -426,19 +459,28 @@ footer button{pointer-events:auto}
 .diary input{flex:1;min-width:0;pointer-events:auto;border:1px solid #b6d5d2;border-radius:2rem;padding:.62rem 1rem;font:max(1.08rem,13px) Q;color:#164467;background:white}
 #ui footer,#ui header{transition:opacity .12s}
 .liftBottom #ui footer,.liftTop #ui header,.liftTop #tools{opacity:.06;transition-duration:.1s}
-#coach{position:absolute;z-index:3;top:11.4%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.7rem;width:max-content;max-width:min(88vw,62rem);padding:max(.4rem,4px) max(.6rem,6px);border-radius:3rem;background:#fffef8;color:#17455f;box-shadow:0 0 0 max(.16rem,2px) #a9d8d6,0 .35rem 1rem #27203f40;pointer-events:none;transition:opacity .2s}
+#coach{position:absolute;z-index:3;top:calc(2.5% + max(1.75rem,16px));left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:.7rem;width:max-content;max-width:40vw;padding:max(.2rem,2px) max(.5rem,6px);border-radius:3rem;background:#fffef8;color:#17455f;box-shadow:0 0 0 max(.16rem,2px) #a9d8d6,0 .35rem 1rem #27203f40;pointer-events:none;transition:opacity .2s}
 #coach.mine{background:linear-gradient(#fff6cf,#ffe08a);color:#5b3208;box-shadow:0 0 0 max(.18rem,2px) white,0 0 0 max(.42rem,4px) #ffae2b,0 .4rem 1.2rem #7a430c55}
 #coach:has(#say[hidden]):has(#pace[hidden]),.intro #coach{opacity:0}
 .landing #coach{opacity:0}
 #say:not([hidden]){display:flex;align-items:center;gap:.7rem;min-width:0}
-#say .who{flex:none;width:max(3.1rem,30px);height:max(3.1rem,30px);border-radius:50%;display:grid;place-items:center;background:#16717f;color:white}
+#say .who{flex:none;width:max(2.5rem,28px);height:max(2.5rem,28px);border-radius:50%;display:grid;place-items:center;background:#16717f;color:white}
 #coach.mine .who{background:#f07d3a}
+#say .fold{pointer-events:auto;display:flex;align-items:center;gap:.7rem;min-width:0;padding:0;background:none;box-shadow:none;color:inherit;text-align:left;transform:none;filter:none}
+#say .chevron{flex:none;width:max(1.3rem,15px);fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
+.folded #say .words,.folded #say .why{display:none}
+.folded #say .chevron{transform:rotate(180deg)}
+#say .why{pointer-events:auto;flex:none;width:max(2.7rem,34px);height:max(2.7rem,34px);padding:0;border-radius:50%;background:white;color:#17687c;font:max(1.5rem,17px)/1 Q;box-shadow:0 .14rem .4rem #7a430c55}
 #say .who svg{width:62%;height:62%}
 #say .who .face{width:100%;height:100%;border:.14rem solid white}
 #say .face.initial{display:grid;place-items:center}
-#say .words{display:grid;line-height:1.24}
-#say b{font-size:max(1.5rem,15px)}
-#say small{font-size:max(1.06rem,12px);opacity:.92}
+#say .words{display:grid;line-height:1.16;min-width:0}
+#say b,#say small{text-wrap:balance}
+/* The coin alone marks the game here; the full name is on the home page. */
+header .brand{display:none}#ui .health .bar{width:7rem}
+@media(max-height:480px){#coach{gap:.4rem}#say:not([hidden]),#say .fold{gap:.45rem}#say .words{line-height:1.1}}
+#say b{font-size:max(1.28rem,14px)}
+#say small{font-size:max(.98rem,11.5px);opacity:.92}
 #coach #pace.onboard{position:static;transform:none;flex:none;font-size:max(.98rem,11px)}
 .reading #coach{display:contents}
 .reading #say{display:none!important}
@@ -493,5 +535,5 @@ footer button{pointer-events:auto}
  </g>
 </svg>
 </div>
-<canvas></canvas><div id="ui"></div><div id="shade"></div><div id="rotate"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M18 10v4M6 3q6-5 12 0M6 21q6 5 12 0"/></svg>Xoay ngang để vào đảo</div>
+<canvas></canvas><div id="ui"></div><div id="shade"></div><div id="rotate"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M18 10v4M6 3q6-5 12 0M6 21q6 5 12 0"/></svg>Xoay ngang điện thoại để chơi<button onclick="parent.postMessage('emcoin:turn','*')">Xoay ngang</button></div>
 <script src="./rules.js"></script><script src="game.js"></script></html>

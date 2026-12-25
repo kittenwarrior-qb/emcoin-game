@@ -568,7 +568,15 @@ export function rotateBoard(delta,vertical=0,ratio=1){
  magnification=T.MathUtils.clamp(magnification*ratio,beach.backdrop?.49:.89,1.085)
 }
 export function idleMotion(){return !reduced.matches}
-export const lift=makeLift(camera,reduced,scene)
+const props=makeLift(camera,reduced,scene)
+// Floating cards have their own spring; everything else on the table uses the general lift.
+let card=false
+export const lift={...props,
+ start(target){card=!!target.card;card?floating.grab(target.card):props.start(target)},
+ move(x,y){card?floating.drag(x,y):props.move(x,y)},
+ release(){card?floating.letGo():props.release();card=false}
+}
+document.addEventListener('pointerdown',floating.wake,{passive:true,capture:true})
 export function busy(){return arrival.busy()||lift.busy()||guide?.visit||draw.busy||floating.busy||hops.size||beach.busy()||performance.now()-Math.max(spin,tablePress)<840}
 export const announcing=()=>arrival.busy()
 export function deckOrigin(type){
@@ -583,7 +591,7 @@ export function boardHit(e,press=false,grab=false){
  const now=performance.now()
  if(guide?.root.visible&&ray.intersectObject(guide.body,true).length)return 'guide'
  const card=floating.hit(ray)
- if(card)return 'seen:'+card
+ if(card)return grab?{node:tableRoot,card}:'seen:'+card
  if(cueDeck&&ray.intersectObject(deckArrow).length)return grab?{node:cueDeck.deck}:press?deckOrigin(cueDeck.type):cueDeck.type
  if(ray.intersectObject(token,true).length||(grab&&marker.visible&&ray.intersectObject(marker).length)){
   if(press&&!reduced.matches){spin=now;hops.set(occupied,now)}

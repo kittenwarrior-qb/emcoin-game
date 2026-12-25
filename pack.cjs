@@ -8,7 +8,7 @@ const shots=theme=>{const at='./guide-assets/'+theme+'/';return fs.existsSync(at
 const inline=(html,game=read('game.js'),theme='board')=>html.replace('Quicksand-Bold.woff2',data('Quicksand-Bold.woff2','font/woff2'))
 .replace('avatars.webp',data('avatars.webp','image/webp'))
 .replace('<script src="./rules.js"></script>',()=>'<script>'+read('./rules.js')+'</script>')
-.replace('<script src="game.js"></script>',()=>'<script>window.printCards='+JSON.stringify(assets)+';window.guideShots='+JSON.stringify(shots(theme))+';</script><script>'+game.replaceAll('</script','<\\/script')+'</script><!--'+read('node_modules/three/LICENSE')+'\n'+read('OFL.txt')+'-->')
+.replace('<script src="game.js"></script>',()=>'<script>window.printCards='+JSON.stringify(assets)+';window.guideShots='+JSON.stringify(shots(theme))+';</script><script>if(!window.emcoinShell){'+game.replaceAll('</script','<\\/script')+'\n}</script><!--'+read('node_modules/three/LICENSE')+'\n'+read('OFL.txt')+'-->')
 const html=inline(read('template.html'))
 fs.writeFileSync('EmCoin.html',html)
 fs.writeFileSync('Choose.html',html.replace('<canvas>',"<script>if(!location.hash)location.hash='choose'</script><canvas>"))
