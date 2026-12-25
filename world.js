@@ -235,7 +235,38 @@ tube(coin,'#f5931a',0,0,.12,.44,.03,.44,32).rotation.x=pi/2
 for(let i of [-1,1])rock(coin,'#7bd944',i*.19,.62,0,.27,.125,.12).rotation.z=i*.57
 bake(token)
 paint(coin,0,0,.15,.82,.82,c=>{c.fillStyle=white;c.font='bold 200px Georgia';c.textAlign='center';c.fillText('♥',128,197)}).rotation.x=0
-const aura=mesh(pawn,new T.TorusGeometry(.62,.048,8,40),new T.MeshBasicMaterial({color:'#fff59d'}),0,.03,0);aura.rotation.x=pi/2
+// Reuse two contact lights as the coin passes. Neither casts a real-time shadow.
+function halo(c){
+ const g=c.createRadialGradient(128,128,0,128,128,128)
+ for(const [u,color] of [[0,'#fff6a49c'],[.5,'#fff181aa'],[.61,'#ffaf16ee'],[.67,'#fffdf2'],[.74,'#fffec2'],[.78,'#ffb020'],[.84,'#ffd34088'],[1,'#ffcf2000']])g.addColorStop(u,color)
+ c.fillStyle=g;c.fillRect(0,0,256,256)
+}
+const aura=paint(scene,0,.25,0,1.58,1.58,halo,128)
+aura.renderOrder=1
+const trail=aura.clone();trail.material=aura.material.clone();scene.add(trail)
+const marker=paint(pawn,0,1.72,0,.69,.69,c=>{
+ c.lineJoin='round';c.lineCap='round'
+ const arrow=new Path2D('M52 83L128 145L204 83')
+ for(const [w,color] of [[74,'#99430c'],[64,'#fff'],[37,'#ff9614']]){
+  c.strokeStyle=color;c.lineWidth=w;c.stroke(arrow)
+ }
+},96)
+const burst=paint(pawn,0,.73,0,2.82,2.82,c=>{
+ c.lineWidth=2.5;c.strokeStyle='#fb9624';c.fillStyle='#fff9a0'
+ for(let i=0;i<9;i++){
+  const a=i*2*pi/9
+  c.save();c.translate(128+Math.cos(a)*101,128+Math.sin(a)*97)
+  c.rotate(a);const r=i%2?11:18
+  c.beginPath()
+  for(let j=0;j<8;j++){
+   const b=j*pi/4,k=j%2?.29:1
+   c.lineTo(Math.cos(b)*k*r,Math.sin(b)*k*r*.78)
+  }
+  c.closePath();c.fill();c.stroke();c.restore()
+ }
+})
+const contactLift=new Float32Array(positions.length)
+let lastContact=0
 const tableRoot=group()
 for(const obj of [...scene.children]){
  if(obj!==tableRoot&&obj!==beach.landscape&&!obj.isLight)tableRoot.add(obj)
@@ -474,33 +505,74 @@ function pop(age,delay){
  const u=T.MathUtils.clamp((age-delay)/.46,0,1)
  return 1+(u-1)**2*(2.48*(u-1)+1.48)
 }
-function animateTable(age,angle,t){
+function animateTable(age,angle,t,pos,roll){
  const now=performance.now()
  const intro=age<2.25,refresh=intro||entering
  const c=Math.cos(angle),s=Math.sin(angle)
+ const elapsed=roll?roll.age-R.timing.walk:0
+ const step=R.timing.step
+ const reached=roll?Math.min(roll.n,Math.max(0,Math.floor(elapsed/step+1e-7))):0
+ const index=(pos+reached)%positions.length
+ const moving=roll&&elapsed>0&&reached<roll.n
+ const landing=roll&&reached===roll.n
+ const since=elapsed-reached*step
+ // The same clock drives the pawn and the tiles, even after dropped frames.
+ const impact=landing?T.MathUtils.clamp(since/.35,0,1):1
+ const punch=landing&&!reduced.matches?Math.sin(pi*impact)**2:0
+ let mask=0
+ if(reached&&!reduced.matches){
+  for(let j=0;j<2&&j<reached;j++){
+   const i=(index-j+positions.length)%positions.length
+   const u=T.MathUtils.clamp((since+j*step)/(j===0&&landing ? .35 : .235),0,1)
+   if(u>=1)continue
+   contactLift[i]=Math.sin(pi*u)**2*(j===0&&landing?.29:.135)
+   mask|=1<<i
+  }
+ }
+ const dirty=lastContact|mask
+ lastContact=mask
  for(let i=0;i<positions.length;i++){
+  const touched=dirty&(1<<i)
+  if(touched&&!(mask&(1<<i)))contactLift[i]=0
+  const lift=contactLift[i]
   const time=hops.get(i)
-  if(!refresh&&time==null&&angle===lastYaw)continue
+  if(!touched&&!refresh&&time==null&&angle===lastYaw)continue
   const u=time==null?1:Math.min(1,(now-time)/740),[x,z]=positions[i]
   const flight=T.MathUtils.clamp((u-.15)/.55,0,1)
   const jump=4*flight*(1-flight)
   const squeeze=u<.15?Math.sin(pi*u/.15):u<.7?-.85*Math.sin(pi*flight):u<.84?.79*Math.sin(pi*(u-.7)/.14):-.26*Math.sin(pi*(u-.84)/.16)
   const scale=pop(age,.18+i*.035)
-  const w=scale*(1+squeeze*.19),h=scale*(1-squeeze*.78)
+  const w=scale*(1+squeeze*.19+lift*.31),h=scale*(1-squeeze*.78+lift*.6)
   for(const {attr,rest,stride} of batches){
    const face=attr===badges.geometry.attributes.position
-   if(!face&&!refresh&&time==null)continue
+   if(!touched&&!face&&!refresh&&time==null)continue
    const start=i*stride*3,end=start+stride*3
    for(let j=start;j<end;j+=3){
     const dx=rest[j]-x,dz=rest[j+2]-z
     attr.array[j]=x+(face?dx*c+dz*s:dx)*w
-    attr.array[j+1]=.044+(rest[j+1]-.044)*h+jump*.69+Math.max(0,scale-1)*1.4
+    attr.array[j+1]=.044+(rest[j+1]-.044)*h+lift+jump*.69+Math.max(0,scale-1)*1.4
     attr.array[j+2]=z+(face?dz*c-dx*s:dz)*w
    }
    if(!refresh&&!face)attr.addUpdateRange(start,end-start)
    attr.needsUpdate=true
   }
   if(u===1)hops.delete(i)
+ }
+ const light=(m,i,size,opacity)=>{
+  const [x,z]=positions[i],r=i%15===0||i%15===9?1.09:1
+  m.position.set(x,.25+contactLift[i]*1.12,z)
+  m.scale.setScalar(size*r*pop(age,1.77));m.material.opacity=opacity
+ }
+ const pulse=reduced.matches?0:.025*Math.sin(4*t)
+ light(aura,index,moving ? .97 : 1.04+pulse+.19*punch,moving?1-.48*since/step:1)
+ trail.visible=reached>0&&since<.14&&!reduced.matches
+ if(trail.visible)light(trail,(index+29)%30,1+.9*since,.56*(1-since/.14))
+ marker.visible=!moving
+ marker.position.y=1.72+pulse*1.4+.18*punch
+ burst.visible=!!landing&&impact<.999&&!reduced.matches
+ if(burst.visible){
+  burst.scale.setScalar(.56+.66*Math.sqrt(impact))
+  burst.material.opacity=Math.sin(pi*impact)
  }
  lastYaw=angle;entering=intro
  deckShade.material.opacity=.45*T.MathUtils.smoothstep(age,1.09,1.69)
@@ -520,7 +592,8 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
  const pulse=Math.min(1,(performance.now()-tablePress)/650)
  tableRoot.position.y=.27*Math.sin(pi*pulse)
  tableRoot.scale.y=1-.105*Math.sin(4*pi*pulse)*(1-pulse)
- animateTable(age,yaw,t)
+ const landed=roll&&roll.age>=R.timing.walk+roll.n*R.timing.step
+ animateTable(age,yaw,t,pos,roll)
  let [x,z]=positions[pos],jump=0,f=0
  if(roll){
   f=Math.min(1,roll.age/1.24)
@@ -528,8 +601,9 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
   ;[x,z]=positions[index].map((v,j)=>T.MathUtils.lerp(v,positions[(index+1)%30][j],u))
   jump=Math.sin(u*pi)
  }
- pawn.position.set(x,.25,z);token.position.y=jump*.67+.031+.027*Math.sin(3*t)
- token.scale.set(.78-.08*jump,.78+.18*jump,.78-.08*jump);token.rotation.y=.23*Math.sin(2*t)
+ const arrival=landed?contactLift[(pos+roll.n)%30]:0
+ pawn.position.set(x,.25+arrival*1.12,z);token.position.y=jump*.67+.031+.027*Math.sin(3*t)
+ token.scale.set(.78-.08*jump,.78+.18*jump+.29*arrival,.78-.08*jump);token.rotation.y=.23*Math.sin(2*t)
  const edge=T.MathUtils.smoothstep(Math.abs(x),4.8,5.39)
  token.position.x=Math.sign(x)*edge*.2
  token.position.z=edge*.13
@@ -543,7 +617,7 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
   token.position.y+=1.65*4*a*(1-a)+.17*Math.sin(pi*T.MathUtils.clamp((twirl-.805)/.195,0,1))
   token.scale.y*=1-.32*Math.sin(4*pi*twirl)*(1-twirl)
  }
- aura.scale.setScalar(.88+.035*Math.sin(4*t))
+
 
  for(let i=0;i<2;i++){
  const {cube:die,body:pivot,shadow:contact}=dice[i],sign=i*2-1
@@ -579,6 +653,7 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
  camera.position.setFromSphericalCoords(distance,pi/2-elevation,yaw+shot*.19)
  beach.update(yaw+shot*.19,reduced.matches?0:t)
  camera.lookAt(0,0,0)
+ marker.quaternion.copy(camera.quaternion);burst.quaternion.copy(camera.quaternion)
  camera.updateProjectionMatrix()
  camera.projectionMatrix.elements[9]=-((beach.backdrop?.66:1.45)+focus*.18-1.23*forest)/(2*distance*Math.tan(T.MathUtils.degToRad(camera.fov/2)))
  const scoreEdge=scoreSpace(camera,roll,depth,elevation,distance,R.timing)

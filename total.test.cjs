@@ -15,7 +15,7 @@ const url=require('url').pathToFileURL
   const frames=await p.evaluate(({a,b,yaw})=>{
    const base=renderRoll(1,a,b,yaw).calls
    const visible=renderRoll(2.6,a,b).calls
-   const final=renderRoll(EmCoinRules.timing.walk+.01,a,b).calls
+   const final=renderRoll(EmCoinRules.rollSeconds(a+b)+.01,a,b).calls
    renderRoll(2.6,a,b)
    return [base,visible,final]
   },{a,b,yaw})

@@ -536,11 +536,11 @@ if(!network&&location.search.includes('render')){
   rotateBoard(delta)
   return frame(age,s.position,null,0,true,false,null,age)
  }
- window.renderRoll=(age,a,b,angle=0)=>{
+ window.renderRoll=(age,a,b,angle=0,from=0)=>{
   rotateBoard(angle)
   roll={age,dice:[a,b],n:a+b,revealed:age>=R.timing.land}
   show()
-  const stats=frame(age,0,roll,0,true)
+  const stats=frame(age,from,roll,0,true)
   roll=null
   return stats
  }
