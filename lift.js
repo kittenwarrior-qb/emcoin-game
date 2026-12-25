@@ -2,36 +2,68 @@ import * as T from 'three'
 
 // Apply a visual offset after gameplay/idle animation, then undo it before the next tick.
 // Merged props only upload the vertex range belonging to the selected item.
-// One cached, camera-facing marker. No postprocessing or per-frame texture uploads.
-function makeHalo(scene){
- const canvas=document.createElement('canvas')
- canvas.width=canvas.height=192
- const c=canvas.getContext('2d')
- c.translate(96,96)
- const glow=c.createRadialGradient(0,0,43,0,0,96)
- for(const [p,color] of [[0,'#fffbd000'],[.47,'#ffed8599'],[.61,'#fffef6bd'],[1,'#ffcd4100']])glow.addColorStop(p,color)
- c.fillStyle=glow;c.fillRect(-96,-96,192,192)
- c.lineCap='round';c.lineJoin='round'
- for(const [width,color] of [[9,'#bd6419aa'],[6,'#fffdf2']]){
-  c.lineWidth=width;c.strokeStyle=color
-  for(let i=0;i<2;i++){
-   c.beginPath();c.arc(0,0,73,i*Math.PI+.16,(i+1)*Math.PI-.23);c.stroke()
-  }
+// Reuse the selected mesh's position buffer. Two narrow bands in one draw,
+// depth-tested behind the object, with no mask texture or full-screen pass.
+function makeRim(scene){
+ const geometry=new T.InstancedBufferGeometry()
+ geometry.instanceCount=2
+ const uniforms={anchor:{value:new T.Vector3()},width:{value:0},fade:{value:0}}
+ const material=new T.ShaderMaterial({
+  uniforms,transparent:true,depthFunc:T.LessDepth,side:T.DoubleSide,forceSinglePass:true,
+  vertexShader:`
+   uniform vec3 anchor;
+   uniform float width;
+   varying float strength;
+   void main(){
+    vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    float layer=float(gl_InstanceID);
+    vec2 xy=p.xy/p.w;
+    xy+=(xy-anchor.xy)*width*(1.+layer*1.15);
+    gl_Position=vec4(xy,anchor.z+layer*.00001,1.);
+    strength=mix(.68,.22,layer);
+   }`,
+  fragmentShader:`
+   uniform float fade;
+   varying float strength;
+   void main(){gl_FragColor=vec4(1.,.97,.78,strength*fade);}`
+ })
+ const rim=new T.Mesh(geometry,material)
+ rim.matrixAutoUpdate=false;rim.frustumCulled=false;rim.visible=false
+ rim.renderOrder=12;scene.add(rim)
+ return {
+  bind(target){
+   const {node,range}=target
+   let source=target.shell
+   if(!source)(target.visual||node).traverse(m=>{
+    if(m.isMesh&&!m.material.transparent&&!source)source=m
+   })
+   geometry.setAttribute('position',source.geometry.attributes.position)
+   geometry.setIndex(source.geometry.index)
+   geometry.setDrawRange(range?.start||0,range?range.end-range.start:Infinity)
+   return source
+  },
+  show(a,camera,goal,scale,pixels,fade){
+   rim.visible=fade>.01
+   if(!rim.visible)return
+   a.source.updateWorldMatrix(true,false)
+   rim.matrix.copy(a.source.matrixWorld);rim.matrixWorldNeedsUpdate=true
+   const center=uniforms.anchor.value.copy(goal)
+   center.y+=a.mid*scale
+   center.applyMatrix4(camera.matrixWorldInverse)
+   center.z-=a.radius*scale*.68
+   const z=camera.projectionMatrix.elements
+   const depth=-z[10]-z[14]/center.z
+   center.z+=a.radius*scale*.68
+   center.applyMatrix4(camera.projectionMatrix)
+   center.z=depth
+   uniforms.width.value=Math.min(.105,1.65*pixels/Math.max(.01,a.radius))
+   uniforms.fade.value=fade
+  },
+  hide(){rim.visible=false}
  }
- for(const side of [-1,1]){
-  c.save();c.translate(side*73,0)
-  c.beginPath();c.moveTo(0,-17)
-  for(let i=0;i<4;i++){c.quadraticCurveTo(2,-2,17,0);c.rotate(Math.PI/2)}
-  c.closePath();c.strokeStyle='#e58c24';c.lineWidth=5;c.stroke()
-  c.strokeStyle='white';c.lineWidth=3;c.stroke();c.fillStyle='#ffdf58';c.fill();c.restore()
- }
- const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
- const halo=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false,fog:false}))
- halo.renderOrder=90;halo.visible=false;scene.add(halo)
- return halo
 }
 export function makeLift(camera,reduced,scene){
- let halo,edge
+ let rim,edge
  function clearEdge(next){
   if(edge===next)return
   if(edge)document.body.classList.remove(edge)
@@ -58,7 +90,8 @@ export function makeLift(camera,reduced,scene){
   restore()
   const {node,range}=target
   const a=current={node,range,x:0,y:0,start:performance.now(),end:null,home:new T.Vector3(),q:new T.Quaternion()}
-  halo??=makeHalo(scene)
+  rim??=makeRim(scene)
+  a.source=rim.bind(target)
   const bounds=new T.Box3()
   if(range){
    a.attr=node.geometry.attributes.position
@@ -85,7 +118,7 @@ export function makeLift(camera,reduced,scene){
   if(!a)return
   const now=performance.now(),soft=reduced.matches
   const u=a.end===null?0:Math.min(1,(now-a.end)/(soft?145:485))
-  if(cancel||u>=1){halo.visible=false;clearEdge(null);current=null;return}
+  if(cancel||u>=1){rim.hide();clearEdge(null);current=null;return}
   const {node,range}=a,parent=range?node:node.parent
   parent.updateWorldMatrix(true,false)
   camera.updateMatrixWorld()
@@ -119,12 +152,6 @@ export function makeLift(camera,reduced,scene){
   const pull=T.MathUtils.clamp(ratio,.16,1)
   goal.lerp(camera.position,1-pull)
   const scale=pull*(1+(soft?0:.085*rise*f))
-  halo.visible=true
-  halo.position.copy(goal);halo.position.y+=a.mid*scale
-  const diameter=Math.max(76*pixels,3.12*a.radius)*scale
-  halo.scale.set(diameter,diameter,1)
-  halo.material.opacity=1-T.MathUtils.smoothstep(u,0,.68)
-  halo.material.rotation=soft?-.46:-.46+.18*Math.sin((now-a.start)*.004)
   move.subVectors(goal,origin)
   inverse.copy(parent.matrixWorld).invert()
   move.applyMatrix3(basisMatrix.setFromMatrix4(inverse))
@@ -142,6 +169,7 @@ export function makeLift(camera,reduced,scene){
   }else{
    node.scale.multiplyScalar(scale);node.position.add(move);node.quaternion.premultiply(rot)
   }
+  rim.show(a,camera,goal,scale,pixels,1-T.MathUtils.smoothstep(u,0,.56))
   a.applied=true
  }
  const basisMatrix=new T.Matrix3()

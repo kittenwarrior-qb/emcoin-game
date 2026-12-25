@@ -556,7 +556,7 @@ export function boardHit(e,press=false,grab=false){
   return grab?{node:pawn,visual:token}:'coin'
  }
  const dieHit=dice.find(d=>ray.intersectObject(d.body,true).length)
- if(dieHit)return grab?{node:dieHit.cube}:'die'
+ if(dieHit)return grab?{node:dieHit.cube,shell:dieHit.body.children.find(m=>m.geometry===shell)}:'die'
  for(const d of decks)if(ray.intersectObject(d.deck,true).length){
   if(press&&d!==cueDeck&&!reduced.matches)d.time=now
   return grab?{node:d.deck}:press?deckOrigin(d.type):d.type
