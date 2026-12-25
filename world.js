@@ -432,7 +432,7 @@ function animateGuide(t,focus){
  const pos=g.root.position
  if(!visit&&g.drag==null&&focus<.1){
   const dir=g.direction||1
-  const dx=walk?dir*Math.min(.06,t-(g.last||t))*1.7:0
+  const dx=walk?dir*Math.min(.06,t-(g.last||t))*g.bean.speed*g.body.scale.x:0
   const oldX=pos.x
   if(placeGuide(g,pos.x+dx,pos.z)&&walk&&(pos.x-oldX)*dir<Math.abs(dx)*.5)g.direction=-dir
  }

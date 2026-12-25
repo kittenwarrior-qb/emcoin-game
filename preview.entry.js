@@ -15,7 +15,7 @@ const floor=mesh(scene,new T.CircleGeometry(30,48),'#8fd9cf',0,0,0);floor.rotati
 const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});document.body.append(r.domElement)
 const cam=new T.PerspectiveCamera(25,1,.1,80)
 const names=['idle','walk','talk','wave','jump','dance','clap','wink','shy','joy','trust','anticipation','fear','surprise','sadness','angry','disgust']
-const label={dance:'Nhảy múa',clap:'Vỗ tay',wink:'Nháy mắt',shy:'Ngại ngùng',idle:'Đứng chờ',walk:'Đi bộ',talk:'Nói chuyện',wave:'Chào',jump:'Nhảy',joy:'Vui',trust:'Tin tưởng',anticipation:'Mong chờ',fear:'Sợ',surprise:'Ngạc nhiên',sadness:'Buồn',angry:'Giận',disgust:'Ghê tởm'}
+const label={dance:'Nhảy múa',clap:'Vỗ tay',wink:'Nháy mắt',shy:'Ngại ngùng',idle:'Đặt lại',walk:'Đi bộ',talk:'Nói chuyện',wave:'Chào',jump:'Nhảy',joy:'Vui',trust:'Tin tưởng',anticipation:'Mong chờ',fear:'Sợ',surprise:'Ngạc nhiên',sadness:'Buồn',angry:'Giận',disgust:'Ghê tởm'}
 // contact sheet: rows are clips, columns are moments
 window.sheet=(list,times,size=150,side=0)=>{
  r.setPixelRatio(1);r.setSize(size*times.length,size*list.length);r.setScissorTest(true)
@@ -34,7 +34,7 @@ if(location.search.includes('trio')){
   const root=group();root.position.x=(i-1)*2.72
   const spot=mesh(scene,new T.CircleGeometry(.53,24),new T.MeshBasicMaterial({color:'#386170',transparent:true,opacity:.19}),root.position.x,.012,0)
   spot.rotation.x=-Math.PI/2
-  return {bean:make(root),name,spot}
+  return {bean:make(root),name,spot,root}
  })
  r.setSize(1080,456);cam.aspect=1080/456;cam.updateProjectionMatrix()
  cam.position.set(0,3.35,8.25);cam.lookAt(0,1.03,0)
@@ -42,10 +42,14 @@ if(location.search.includes('trio')){
  window.pose=t=>{
   if(cycle!==Math.floor(t/6)){
    cycle=Math.floor(t/6)
-   cast.forEach(({bean,name})=>bean.play(name))
+   cast.forEach(({bean,name})=>{bean.play("neutral");bean.play(name)})
   }
-  for(const {bean,spot} of cast){
-   const h=bean.update(t+1,{})||0
+  const elapsed=Math.max(0,t%6-2.9),walk=elapsed>0?1:0
+  cam.position.set(0,3.35,walk?12:8.25);cam.lookAt(0,1.03,0)
+  for(const [i,{bean,spot,root}] of cast.entries()){
+   const x=walk?-3.95+i*1.82+elapsed*bean.speed:(i-1)*2.72
+   root.position.x=spot.position.x=x
+   const h=bean.update(t+1,{walk,x})||0
    spot.scale.setScalar(1-h*.23);spot.material.opacity=.19-h*.12
   }
   r.render(scene,cam)
@@ -58,7 +62,11 @@ if(location.search.includes('trio')){
  let mode='idle',dir=1,x=0,line=0
  const talk=createTalk(),lines=['Chào bạn! Hôm nay bạn thấy thế nào?','Mình đang lắng nghe, bạn cứ kể từ từ nhé.','Ồ, chuyện đó làm bạn vui lắm đúng không?'],p=new T.Vector3()
  const bar=document.querySelector('#bar')
- for(const n of names){const b=document.createElement('button');b.textContent=label[n];b.onclick=()=>{if(n==='talk')return talk.say(lines[line++%lines.length]);mode=n==='walk'?'walk':'idle';if(!['idle','walk','talk'].includes(n))bean.play(n)};bar.append(b)}
+ for(const n of names){const b=document.createElement('button');b.textContent=label[n];b.onclick=()=>{if(n==='talk')return talk.say(lines[line++%lines.length]);
+  if(n==='walk'){mode=mode==='walk'?'idle':'walk';b.textContent=mode==='walk'?'Dừng lại':label.walk;return}
+  if(n==='idle'){mode='idle';bar.children[1].textContent=label.walk;bean.play('neutral')}
+  else bean.play(n)
+ };bar.append(b)}
  const skins=document.createElement('select')
  skins.setAttribute('aria-label','Tủ đồ')
  for(const [id,title] of Object.entries({sprout:'Mầm non',bunny:'Thỏ bông',bear:'Gấu nâu',bloom:'Hoa nắng',crown:'Vương miện'}))skins.add(new Option(title,id))
@@ -66,10 +74,10 @@ if(location.search.includes('trio')){
  bar.append(skins)
  const size=()=>{r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};size();addEventListener('resize',size)
  let last=0;r.setAnimationLoop(ms=>{const t=ms/1000,dt=Math.min(.05,t-last);last=t
-  if(mode==='walk'){x+=dir*dt*1.1;if(Math.abs(x)>1.7)dir=-Math.sign(x)}root.position.x=x
+  if(mode==='walk'){x+=dir*dt*bean.speed;if(Math.abs(x)>1.7)dir=-Math.sign(x)}root.position.x=x
   bean.update(t,{walk:mode==='walk'?dir:0,lips:talk.lips(),view:orbit.getAzimuthalAngle(),x});orbit.update();cam.updateMatrixWorld()
   const yaw=orbit.getAzimuthalAngle(),at=(a,b,c)=>{p.set(a,b,c).project(cam);return [(p.x+1)*innerWidth/2,(1-p.y)*innerHeight/2]},[hx,middle]=at(x,.67,0)
   talk.place({x:hx,middle,top:at(x,1.45,0)[1],radius:at(x+.85*Math.cos(yaw),.67,-.85*Math.sin(yaw))[0]-hx})
   r.render(scene,cam)})
- setTimeout(()=>bean.play('wave'),600)
+
 }
