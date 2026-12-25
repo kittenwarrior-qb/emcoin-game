@@ -278,7 +278,7 @@ const tableRoot=group()
 for(const obj of [...scene.children]){
  if(obj!==tableRoot&&obj!==beach.landscape&&!obj.isLight)tableRoot.add(obj)
 }
-const updateTotal=makeTotal(scene),arrival=makeLanding(scene,R,colors)
+const updateTotal=makeTotal(scene),arrival=makeLanding(scene,R,colors,reactToLanding)
 const draw=makeDraw(scene,camera)
 const deckHalo=paint(tableRoot,0,0,0,2.44,3.22,c=>{
  c.scale(256/244,256/322)
@@ -429,10 +429,14 @@ function visitTarget(g,t){
  else if(!v.board&&!v.marked){v.target.classList.add('buddyTarget');v.marked=true}
 }
 const across=new T.Vector3()
+function reactToLanding(kind){
+ if(!guide?.root.visible||guide.drag!=null||guide.visit||reduced.matches)return
+ guide.bean.play('land:'+kind)
+}
 function animateGuide(t,focus){
  const g=guide
  if(g.visit)visitTarget(g,t)
- const visit=g.visit,walk=visit?visit.moving:g.motion==='walk',floating=!visit&&g.motion==='float'
+ const visit=g.visit,walk=visit?visit.moving:g.motion==='walk'&&!g.bean.reacting,floating=!visit&&g.motion==='float'
  const pos=g.root.position
  if(!visit&&g.drag==null&&focus<.1){
   const dir=g.direction||1

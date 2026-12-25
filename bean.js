@@ -133,6 +133,52 @@ const CLIPS={
  }],
  disgust:[3.4,t=>({turn:-.39,lean:.13,pitch:-.1,look:-.2+.13*sin(t*8)*ease(t,.5,.8),rx:.66+.1*sin(t*7),ry:.5,rz:.42,rr:.5,lx:-.6,ly:.5,lz:.02,eyeL:.4,eyeR:.3,gx:.8,brow:.45,browA:1,smile:-.75,mouth:.85,wave:.8,blush:.35,droop:.35})],
 }
+// One-shot board reactions. The third field tints the body only for this clip.
+// Keep the player's chosen mood, wardrobe and motion intact.
+const pulse=(t,start,len)=>sin(PI*min(1,max(0,(t-start)/len)))**2
+const landings={
+ lucky:[1.95,t=>{
+  const jump=CLIPS.joy[1](t*1.49)
+  jump.arc=1;jump.open=.44+.49*jump.y;jump.blush=1.8
+  return jump
+ },palette.joy],
+ storm:[1.86,t=>{
+  const up=sin(PI*min(1,t/.45)),flinch=pulse(t,.36,.32),shiver=pulse(t,.36,1.35)
+  const arms=ease(t,.21,.54)
+  return {y:.57*up,squash:.18*up-.23*flinch-.08*arms,pitch:-.18*up+.085*arms,tilt:.13*sin(6*t),
+   wide:1.36-.22*arms,eyeL:1-.93*flinch,eyeR:1-.93*flinch,brow:-1,browA:1,browY:.62,sweat:arms,
+   gx:.75*sin(6*t)*shiver,look:.31*sin(6*t)*shiver,shake:.03*sin(36*t)*shiver,
+   smile:-.45*arms,open:.86-.68*arms,mouth:.76,wave:arms,
+   lx:-.72+.55*arms,rx:.72-.55*arms,ly:.64+.44*up,ry:.64+.44*up,lz:.2+.36*arms,rz:.2+.36*arms}
+ },palette.fear],
+ hug:[1.95,t=>{
+  const arms=ease(t,.21,.68)*(1-ease(t,1.49,1.94)),sway=sin(5*t)*arms
+  return {arc:1,blush:2,tilt:.22*sway,nod:.15*arms,lean:-.13*sway,smile:1.45,open:.26,
+   squash:-.1*arms,lx:-.79+.67*arms,rx:.79-.67*arms,ly:.68-.13*arms,ry:.7-.19*arms,lz:.13+.47*arms,rz:.13+.47*arms}
+ },'#ff94b5'],
+ rest:[1.88,t=>{
+  const breath=pulse(t,.04,1.67)
+  return {eyeL:.06,eyeR:.06,tilt:.1,nod:.14-.34*breath,squash:.13*breath-.055,smile:1.12,
+   open:.32*pulse(t,.85,.76),ly:.31+.36*breath,ry:.31+.36*breath,lx:-.6-.18*breath,rx:.6+.18*breath}
+ },palette.trust],
+ random:[2,t=>{
+  const yawn=pulse(t,.12,1.18),wake=pulse(t,1.39,.48)
+  return {eyeL:.06+wake,eyeR:.06+wake,smile:.1,open:.83*yawn+.28*wake,mouth:.7,
+   tilt:.29*sin(2.8*t),nod:.24-.42*yawn-.3*wake,squash:-.1+.14*wake,rx:.58-.4*yawn,ry:.35+.28*yawn,rz:.12+.51*yawn,ly:.29}
+ },'#a6a6ef'],
+ start:[1.48,t=>({...CLIPS.wave[1](t),arc:1,open:.44,tilt:-.15,fly:.13+.18*pulse(t,0,.62)}),'#ffb178'],
+ normal:[1.32,t=>{
+  const nod=pulse(t,.04,.55)+.65*pulse(t,.58,.54)
+  return {nod:.255*nod,tilt:-.1,eyeL:1-.98*pulse(t,.38,.64),smile:1.4,open:.24,rx:.42,ry:.52,rz:.45,squash:-.08*nod}
+ },'#76dbe8'],
+ finish:[1.96,t=>{
+  const cheer=ease(t,.91,1.25),up=pulse(t,1, .69)
+  return {...CLIPS.clap[1](t),lx:-.29-.45*cheer+.22*cos(16*t)*(1-cheer),rx:.29+.45*cheer-.22*cos(16*t)*(1-cheer),
+   ly:.55+.67*cheer,ry:.55+.67*cheer,lz:.61-.4*cheer,rz:.61-.4*cheer,y:.49*up,open:.48+.38*up,tilt:.12*sin(5*t)}
+ },'#ff987b']
+}
+for(const [kind,clip] of Object.entries(landings))CLIPS['land:'+kind]=clip
+
 // Talking: raise a hand to make a point, change gesture every few words, bob with each syllable.
 const GESTURES=[
  {rx:.76,ry:1.08,rz:.3,rr:-.25,lx:-.6,ly:.44,lz:.24,tilt:-.07},
@@ -197,7 +243,7 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
  // yaw turns the whole guide; tilt leans it from the feet
  const turner=group(parent),tilt=group(turner),trunk=group(tilt),head=group(trunk,0,.766,0)
  const skin=new T.MeshLambertMaterial({color:neutral})
- const tone=neutral.clone()
+ const tone=neutral.clone(),reactionTone=new T.Color()
  let aura,restTime=0,gesture=0
  // A single shared sphere and an inverted hull give the card its colored edge.
  const sphere=new T.SphereGeometry(.57,28,18)
@@ -319,10 +365,12 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
   map.needsUpdate=true
  }
  return {
+  get reacting(){return !!CLIPS[clip]?.[2]},
   get speed(){return pace},
   play(name){
    if(name==='neutral'){mood=name;tone.copy(neutral);flash=2;clip=null;return}
    if(!CLIPS[name])return
+   if(CLIPS[name][2])reactionTone.set(CLIPS[name][2])
    restTime=0
    if(palette[name]){
     if(mood===name)return
@@ -338,7 +386,8 @@ export function createBean(parent,{group,mesh,rock,bake,gold,white}){
    if(!dt)return
    since+=dt;flash+=dt
    if(clip&&((walk&&clip===mood)||since>CLIPS[clip][0])){if(at.turn>PI)at.turn-=2*PI;clip=null}
-   skin.color.lerp(tone,1-Math.exp(-dt*6))
+   const reacting=!!CLIPS[clip]?.[2]
+   skin.color.lerp(reacting?reactionTone:tone,1-Math.exp(-dt*(reacting?10:6)))
    edge.color.copy(skin.color).multiplyScalar(.49)
    const effect=flash<1.1&&(mood==='joy'||mood==='angry')
    if(effect&&!aura)aura=makeAura(parent)

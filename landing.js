@@ -7,7 +7,8 @@ const duration=2.15
 
 // The roll ends shortly after contact. Keep the reveal on its own visual
 // clock so the next action and the shared turn timer never have to wait.
-export function makeLanding(scene,rules,colors){
+export function makeLanding(scene,rules,colors,onLand){
+ let reacted=false
  let end=0,index=-1,last=-1,age=Infinity
  const root=new T.Group()
  root.visible=false;scene.add(root)
@@ -114,10 +115,16 @@ export function makeLanding(scene,rules,colors){
  function tick(t,pos,roll,hide){
   if(roll){
    const elapsed=roll.age-rules.timing.walk-roll.n*rules.timing.step
-   index=(pos+roll.n)%rules.TILES.length
+   const next=(pos+roll.n)%rules.TILES.length
+   if(elapsed<0||next!==index)reacted=false
+   index=next
    end=t-elapsed+duration
   }else if(index!==pos||t<end-duration||hide)end=-Infinity
   age=t-end+duration
+  if(!reacted&&age>=0){
+   reacted=true
+   if(!hide&&age<.6)onLand(rules.TILES[index])
+  }
   root.visible=age>=0&&age<duration&&!hide
   return !hide&&age>-.23&&age<duration?smooth(age,-.23,.21)*(1-smooth(age,duration-.36,duration)):0
  }

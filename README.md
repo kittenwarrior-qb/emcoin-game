@@ -36,6 +36,8 @@ Máy chủ quyết định xúc xắc, lá rút, lượt và số xu. Đồng h�
 
 Menu → Bật bạn nhỏ 3D. Chạm để nhảy, kéo để di chuyển, chạm hai lần để chọn hành động, cảm xúc và màu. Khi chọn thẻ cảm xúc, bạn nhỏ diễn một trong tám cảm xúc theo bảng feelingMoods trong app.js. Dáng và nhịp của từng chuyển động nằm trong CLIPS ở bean.js. Bong bóng thoại và khẩu hình theo từng chữ nằm ở talk.js: tin nhắn trong khung trò chuyện, nút Nói và lúc chọn thẻ cảm xúc đều được bạn nhỏ đọc lên.
 
+Khi xu dừng, bạn nhỏ phản ứng một lần theo loại ô (bảng landings trong bean.js), không nói và không đổi cảm xúc đang chọn. Kiểm tra bằng `node reaction.test.cjs`.
+
 Xem riêng từng chuyển động: mở BanNho.html. Dựng lại trang này bằng `node preview.cjs`.
 
 Ghi chú về phong cách nhân vật nằm trong docs/memory.
