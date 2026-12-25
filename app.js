@@ -4,6 +4,7 @@ import {pointGuide,stopPoint,setDrawCue,revealCard,cancelDraw,frame,enableGuide,
 import {createClock,installChat,notify} from './play.js'
 const prompts=['ở trường học','với thầy cô','với bạn bè','ở nhà','với cha mẹ','với anh, chị, em','với ông bà','khi giúp đỡ ai đó','khi bạn làm điều sai','với nhóm bạn học','với người bạn thương yêu','trên mạng xã hội','trong chuyến đi chơi xa','khi làm việc nhóm','khi làm một việc tốt']
 // One of the guide's eight feelings for each of the 32 cards, in card order.
+const hues=[350,27,48,106,149,185,237,292,356,352,9,28,35,41,52,49,61,77,98,128,145,151,166,195,204,208,224,220,237,271,279,315]
 const feelingMoods='angry hope happy trust fear wow sad disgust angry angry angry hope hope happy happy happy happy trust trust fear fear fear fear wow wow sad sad sad sad sad disgust disgust'.split(' ')
 const $=id=>document.getElementById(id)
 let guideOn=false
@@ -350,7 +351,7 @@ function setupRail(count){
  rail.addEventListener('click',e=>{if(moved&&e.detail)e.stopPropagation()},true)
 }
 function syncPicks(){
- const hues=[350,27,48,106,149,185,237,292,356,352,9,28,35,41,52,49,61,77,98,128,145,151,166,195,204,208,224,220,237,271,279,315]
+
  for(const b of shade.querySelectorAll('[data-a^="pick:"]')){
   const id=+b.dataset.a.split(':')[1],on=s.emotions.includes(id)
   b.style.setProperty('--hue',hues[id-1])
@@ -431,7 +432,7 @@ document.addEventListener('click',async e=>{
   stopPoint(performance.now()/1000,true)
   guideOn=enableGuide(wanted)
   quiet=!guideOn
-  show();if(guideOn){wear(outfit.skin,outfit.color,false);speak('Chào bạn! Mình chơi cùng nhé!');notify('Chạm hai lần để mở tùy chọn · Kéo để di chuyển')}
+  show();if(guideOn){wear(outfit.skin,false);speak('Chào bạn! Mình chơi cùng nhé!');notify('Chạm hai lần để mở tùy chọn · Kéo để di chuyển')}
   return
  }
  if(key==='hideTools'){$('guideTools').hidden=true;return}
@@ -653,21 +654,16 @@ $('motion').onchange=e=>guideAction('motion',e.target.value)
 $('mood').onchange=e=>guideAction('mood',e.target.value)
 const appearanceKey='emcoin:buddy:v1'
 const skins={sprout:'Mầm non',bunny:'Thỏ bông',bear:'Gấu nâu',bloom:'Hoa nắng',crown:'Vương miện'}
-const paints={'#59debd':'Bạc hà','#ff98b8':'Dâu','#ac9aff':'Khoai môn','#73bfff':'Biển','#ffbc65':'Xoài','#fff0bc':'Kem'}
-let outfit={skin:'sprout',color:'#59debd'}
+let outfit={skin:'sprout'}
 try{
  const saved=JSON.parse(localStorage.getItem(appearanceKey))
- if(saved&&Object.hasOwn(skins,saved.skin)&&/^#[0-9a-f]{6}$/i.test(saved.color))outfit=saved
+ if(saved&&Object.hasOwn(skins,saved.skin))outfit.skin=saved.skin
 }catch{}
 $('styles').innerHTML=Object.entries(skins).map(([k,v])=>'<button data-skin="'+k+'">'+v+'</button>').join('')
-$('paints').insertAdjacentHTML('afterbegin',Object.entries(paints).map(([hex,name])=>'<button data-color="'+hex+'" aria-label="'+name+'" style="background:'+hex+'"></button>').join(''))
-function wear(skin,color,save=true){
- if(skin!==outfit.skin||!save)guideAction('skin',skin)
- outfit={skin,color}
- $('tint').value=color
- guideAction('tint',color)
+function wear(skin,save=true){
+ outfit={skin}
+ guideAction('skin',skin)
  for(const b of $('styles').children)b.setAttribute('aria-pressed',String(b.dataset.skin===skin))
- for(const b of $('paints').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.color===color))
  if(save)try{localStorage.setItem(appearanceKey,JSON.stringify(outfit))}catch{}
 }
 $('buddyTabs').onclick=e=>{
@@ -679,19 +675,16 @@ $('buddyTabs').onclick=e=>{
  for(const b of $('buddyTabs').children)b.setAttribute('aria-pressed',String(b===tab))
 }
 $('guideTools').addEventListener('click',e=>{
- const {skin,color,trick}=e.target.dataset
+ const {skin,trick}=e.target.dataset
  if(trick)guideAction('mood',trick)
- if(skin||color)wear(skin||outfit.skin,color||outfit.color)
+ if(skin)wear(skin)
 })
-$('tint').oninput=e=>guideAction('tint',e.target.value)
-$('tint').onchange=e=>wear(outfit.skin,e.target.value)
-$('original').onclick=()=>wear('sprout','#59debd')
 let lastReply=''
 function reactToCard(n){
  const mood=feelingMoods[n-1]
  $('mood').value=mood
  if(!guideOn)return
- guideAction('mood',mood)
+ guideAction('mood',mood,n<=8?undefined:hues[n-1])
  const key=[s.session,s.turn].join(':')
  if(key===lastReply||$('speech'))return
  lastReply=key
@@ -740,7 +733,7 @@ assist.onchange=()=>{
  postpone()
  try{localStorage.setItem('emcoin:autoGuide',assist.checked?'on':'off')}catch{}
 }
-board.addEventListener('guideadopt',()=>{guideOn=true;wear(outfit.skin,outfit.color,false)})
+board.addEventListener('guideadopt',()=>{guideOn=true;wear(outfit.skin,false)})
 document.addEventListener('pointerdown',()=>{held=true;postpone()},true)
 for(const type of ['pointerup','pointercancel','visibilitychange','keydown','wheel'])document.addEventListener(type,()=>{held=false;postpone()},{capture:true,passive:true})
 window.addEventListener('resize',postpone)

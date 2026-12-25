@@ -329,13 +329,12 @@ export function enableGuide(wanted){
  return guide.root.visible
 }
 const moods={angry:'angry',hope:'anticipation',happy:'joy',trust:'trust',fear:'fear',wow:'surprise',sad:'sadness',disgust:'disgust'}
-export function guideAction(kind,value){
+export function guideAction(kind,value,hue){
  if(!guide?.root.visible)return
- if(kind==='mood')guide.bean.play(moods[value]||value)
+ if(kind==='mood')guide.bean.play(moods[value]||value,hue)
  if(kind==='talk')guide.talk.say(value)
  if(kind==='motion')guide.motion=value
  if(kind==='skin')guide.bean.dress(value)
- if(kind==='tint')guide.bean.tint(value)
 }
 function createGuide(){
  const root=group(),body=group(root)
@@ -388,7 +387,7 @@ export function pointGuide(target,t,outfit){
  ground.constant=board?-.14:1.03
  if(!ray.ray.intersectPlane(ground,hit))return false
  if(guest){
-  g.bean.dress(outfit.skin);g.bean.tint(outfit.color)
+  g.bean.dress(outfit.skin)
   g.root.visible=true
   placeGuide(g,-side*7.5*Math.cos(yaw),side*7.5*Math.sin(yaw))
   home.copy(g.root.position)

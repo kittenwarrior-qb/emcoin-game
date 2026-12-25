@@ -29,7 +29,30 @@ window.sheet=(list,times,size=150,side=0)=>{
   scene.remove(root)
  })
 }
-if(!location.search.includes('sheet')){
+if(location.search.includes('trio')){
+ const cast=['sadness','angry','joy'].map((name,i)=>{
+  const root=group();root.position.x=(i-1)*2.72
+  const spot=mesh(scene,new T.CircleGeometry(.53,24),new T.MeshBasicMaterial({color:'#386170',transparent:true,opacity:.19}),root.position.x,.012,0)
+  spot.rotation.x=-Math.PI/2
+  return {bean:make(root),name,spot}
+ })
+ r.setSize(1080,456);cam.aspect=1080/456;cam.updateProjectionMatrix()
+ cam.position.set(0,3.35,8.25);cam.lookAt(0,1.03,0)
+ let cycle=-1
+ window.pose=t=>{
+  if(cycle!==Math.floor(t/6)){
+   cycle=Math.floor(t/6)
+   cast.forEach(({bean,name})=>bean.play(name))
+  }
+  for(const {bean,spot} of cast){
+   const h=bean.update(t+1,{})||0
+   spot.scale.setScalar(1-h*.23);spot.material.opacity=.19-h*.12
+  }
+  r.render(scene,cam)
+ }
+ r.domElement.style='width:100%;height:auto'
+ if(!location.search.includes('render'))r.setAnimationLoop(t=>window.pose(t/1000))
+}else if(!location.search.includes('sheet')){
  const root=group(),bean=make(root),orbit=new OrbitControls(cam,r.domElement)
  cam.position.setFromSphericalCoords(8,1.2,.3);orbit.target.set(0,.75,0);orbit.enablePan=false;orbit.maxPolarAngle=1.5;orbit.minDistance=4;orbit.maxDistance=14
  let mode='idle',dir=1,x=0,line=0
@@ -41,7 +64,6 @@ if(!location.search.includes('sheet')){
  for(const [id,title] of Object.entries({sprout:'Mầm non',bunny:'Thỏ bông',bear:'Gấu nâu',bloom:'Hoa nắng',crown:'Vương miện'}))skins.add(new Option(title,id))
  skins.onchange=()=>bean.dress(skins.value)
  bar.append(skins)
- const pick=document.createElement('input');pick.type='color';pick.value='#59debd';pick.oninput=()=>bean.tint(pick.value);bar.append(pick)
  const size=()=>{r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};size();addEventListener('resize',size)
  let last=0;r.setAnimationLoop(ms=>{const t=ms/1000,dt=Math.min(.05,t-last);last=t
   if(mode==='walk'){x+=dir*dt*1.1;if(Math.abs(x)>1.7)dir=-Math.sign(x)}root.position.x=x
