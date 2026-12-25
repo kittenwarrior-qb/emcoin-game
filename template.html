@@ -405,6 +405,12 @@ footer:has(.fund){justify-content:center}
 #ui .tipControl{display:inline-grid;place-items:center;border-radius:50%;background:#d1f2f0;color:#16576c;font-size:1em;line-height:1;width:1.44em;height:1.44em;box-shadow:none;padding:0;margin-left:.55em}
 #ui .tipText{display:block;padding:.3em .4em .14em;color:#32617b;font-size:.96em;max-width:37em}
 #ui .tipText[hidden]{display:none}
+
+#shade.returning :is(.album nav,.range,.preview>div:last-child,.close){opacity:0;transition:opacity .11s}
+#shade.returning *{pointer-events:none}
+#shade.returning .flying{filter:drop-shadow(0 .16rem .26rem #25446b38)}
+#shade.returning[data-step=library]{animation:clearDeck .18s .12s forwards}
+@keyframes clearDeck{to{background:transparent;backdrop-filter:none}}
 </style>
 <div id="pace" hidden><i id="timerRing"></i><b id="time"></b><span id="progress"></span></div>
 <div id="tools"><button id="openChat" class="round" title="Trò chuyện" aria-label="Trò chuyện"><svg viewBox="0 0 24 24"><path d="M6 18l-3 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H6zM7 9h10M7 13h6"/></svg><span id="unread"></span></button></div>

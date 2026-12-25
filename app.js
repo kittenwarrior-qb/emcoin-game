@@ -389,7 +389,7 @@ document.addEventListener('click',async e=>{
   const type=library.type
   if(queued[type]===n)delete queued[type]
   else queued[type]=n
-  show()
+  closeDeck()
   return notify(queued[type]?'Lần chọn '+deckNames[type].toLowerCase()+' tới · Lá '+n:'Đã bỏ chọn lá '+n)
  }
  if(key==='go')return s.phase==='roll'?play(Array.from({length:2},()=>1+Math.floor(Math.random()*6))):show('phase')
@@ -404,7 +404,7 @@ document.addEventListener('click',async e=>{
  }
  if(key==='full'){if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();return}
  if(key==='clean'){clean=true;ui.style.display='none';return show()}
- if(key==='close')return show()
+ if(key==='close')return library?closeDeck():show()
  if(key==='limit'){clock.set(n);return show('menu')}
  if(key==='guide'){
   guideOn=enableGuide()
@@ -436,11 +436,55 @@ document.addEventListener('click',async e=>{
  if(key==='next')return advance()
  show(key)
 })
+function deckBack({cover,x,y,width}){
+ const el=document.createElement('div')
+ el.className='flying'
+ Object.assign(el.style,{left:x+'px',top:y+'px',width:width+'px'})
+ const back=cover.cloneNode()
+ back.getContext('2d').drawImage(cover,0,0)
+ el.append(back)
+ shade.append(el)
+ return el
+}
+function closeDeck(){
+ if(!library||library.closing)return
+ if(!idleMotion())return show()
+ const album=library
+ album.closing=true
+ const origin=deckOrigin(album.type)
+ const {x,y,width,angle,incline}=origin
+ const grid=shade.querySelector('.sheets')
+ grid.onscroll=null
+ shade.classList.add('returning')
+ const finish=()=>{if(library===album)show()}
+ const lifting=shade.querySelector('.flying')?.getAnimations()[0]
+ if(lifting&&lifting.currentTime<205){
+  lifting.onfinish=finish
+  lifting.reverse()
+  return
+ }
+ shade.querySelector('.flying')?.remove()
+ const source=grid.hidden?shade.querySelector('.inspectCard'):grid
+ const r=source.getBoundingClientRect()
+ const dx=r.left+r.width/2-x,dy=r.top+r.height/2-y
+ const scale=Math.max(1,Math.min(r.width*.78,innerHeight*.27)/width)
+ const el=deckBack(origin)
+ source.animate([{opacity:0,transform:'scale(.43) translateY(-3vh)'}],
+  {duration:204,fill:'forwards',easing:'cubic-bezier(.4,0,.7,1)'})
+ const flight=el.animate([
+  {transform:`translate(-50%,-50%) translate(${dx}px,${dy}px) rotateX(0deg) rotateZ(0rad) scale(${scale})`,opacity:0},
+  {transform:`translate(-50%,-50%) translate(${dx*.92}px,${dy*.92-innerHeight*.065}px) rotateX(13deg) rotateZ(${-angle*.16}rad) scale(${scale*.92})`,opacity:1,offset:.29},
+  {transform:`translate(-50%,-50%) translate(${dx*.26}px,${dy*.26-innerHeight*.048}px) rotateX(${incline*.78}deg) rotateZ(${-angle*.82}rad) scale(1.12)`,opacity:1,offset:.72},
+  {transform:`translate(-50%,-50%) translate(0px,0px) rotateX(${incline}deg) rotateZ(${-angle}rad) scale(1)`,opacity:1}
+ ],{duration:398,delay:65,fill:'both',easing:'ease-in-out'})
+ flight.onfinish=finish
+}
 function openDeck(origin){
+ const switching=!!library
+ if(library?.closing||library?.type===origin.type&&!shade.querySelector('.sheets').hidden)return
  if(clock.update())return
  notify('')
- show()
- setDrawCue(null)
+ if(!switching){show();setDrawCue(null)}
  const {type,x,y,width,angle}=library=origin
  const total={sit:15,emo:feelings.length,ref:14,care:15}[type]
  reading=true;ui.inert=true
@@ -467,18 +511,11 @@ function openDeck(origin){
  }
  update()
  if(queued[type])buttons[queued[type]-1].scrollIntoView({block:'center'})
- if(matchMedia('(prefers-reduced-motion: reduce)').matches){grid.onscroll=update;return}
- // Move one back, then expand the grid as a unit so cards never cross.
- const el=document.createElement('div')
- el.className='flying'
- Object.assign(el.style,{left:x+'px',top:y+'px',width:width+'px'})
- const back=origin.cover.cloneNode()
- back.getContext('2d').drawImage(origin.cover,0,0)
- el.append(back)
- shade.append(el)
+ if(switching||!idleMotion()){grid.onscroll=update;return}
+ const el=deckBack(origin)
  const dx=innerWidth/2-x,dy=innerHeight*.51-y
  const lift=el.animate([
-  {transform:`translate(-50%,-50%) rotateX(58deg) rotateZ(${-angle}rad)`,opacity:1},
+  {transform:`translate(-50%,-50%) rotateX(${origin.incline}deg) rotateZ(${-angle}rad)`,opacity:1},
   {transform:`translate(-50%,-50%) translate(${dx*.76}px,${dy*.76-14}px) rotateX(24deg)`,opacity:1,offset:.65},
   {transform:`translate(-50%,-50%) translate(${dx}px,${dy}px) scale(.88)`,opacity:0}
  ],{duration:290,easing:'ease-in-out',fill:'both'})
@@ -492,6 +529,7 @@ function openDeck(origin){
  spread.onfinish=update
 }
 function inspectCard(n){
+ if(!library||library.closing)return
  const grid=shade.querySelector('.sheets'),preview=shade.querySelector('.preview')
  grid.hidden=!!n;preview.hidden=!n
  shade.querySelector('.range').hidden=!!n
@@ -504,7 +542,7 @@ function inspectCard(n){
   preview.querySelector('.primary').replaceWith('Lá này dùng trong chế độ Đầy đủ')
  }
 }
-shade.addEventListener('click',e=>{if(library&&e.target===shade)show()})
+shade.addEventListener('click',e=>{if(library&&e.target===shade)closeDeck()})
 const board=document.querySelector('canvas')
 const fingers=new Map()
 function span(){
@@ -594,7 +632,7 @@ document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return
  if(!$('chat').hidden)$('closeChat').click()
  else if(!$('guideTools').hidden)$('guideTools').hidden=true
- else if(library&&!shade.querySelector('.preview').hidden)inspectCard(0)
+ else if(library){if(!library.closing&&!shade.querySelector('.preview').hidden)inspectCard(0);else closeDeck()}
  else if(reading)show()
 })
 reset(5)

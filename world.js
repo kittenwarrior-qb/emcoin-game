@@ -485,7 +485,7 @@ export function deckOrigin(type){
  const p=d.top.getWorldPosition(new T.Vector3())
  const width=1.42*innerHeight*camera.projectionMatrix.elements[5]/(-2*p.clone().applyMatrix4(camera.matrixWorldInverse).z)
  const v=p.project(camera)
- return {type,x:(1+v.x)*innerWidth/2,y:(1-v.y)*innerHeight/2,width,cover:d.top.material.map.image,angle:Math.atan2(Math.sin(d.deck.rotation.y-yaw),Math.cos(d.deck.rotation.y-yaw))}
+ return {type,x:(1+v.x)*innerWidth/2,y:(1-v.y)*innerHeight/2,width,incline:58-shot*5-tilt,cover:d.top.material.map.image,angle:Math.atan2(Math.sin(d.deck.rotation.y-yaw),Math.cos(d.deck.rotation.y-yaw))}
 }
 export function boardHit(e,press=false){
  aim(e)
