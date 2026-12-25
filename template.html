@@ -369,6 +369,41 @@ body:has(#shade.draw-card) #ui{visibility:hidden}
 .sheet3d img,.sheetBack{backface-visibility:hidden}
 .sheetBack{position:absolute;inset:0;background:center/100% 100% no-repeat;border-radius:.95rem;transform:rotateY(180deg);box-shadow:0 .2rem #aad4d8,0 .9rem 1.9rem #27204755}
 .heroCard .sheetBack{border-radius:2.25vh}
+footer:has(.fund){justify-content:center}
+.fund{display:grid;justify-items:center;gap:.95rem;max-width:100%}
+.fundRow,.purses{display:flex;align-items:center;justify-content:center;gap:.5rem}
+.fundRow{max-width:94vw}
+#ui .purse.wallet{outline:.15rem solid #226892;outline-offset:.12rem}
+#ui .purse.wallet:not(:focus-visible){outline:none}
+#ui .fund.online .purse.wallet:enabled:before{content:'♥';position:absolute;left:-.2rem;top:-.67rem;color:white;background:#f48452;border:.1rem solid #fff;border-radius:50%;width:1.45rem;text-align:center}
+#ui .purse{display:flex;align-items:center;justify-content:center;gap:.38rem;border-radius:1.55rem;background:#fffefa;border:.15rem solid #ffca55;color:#17455f;padding:.38rem .7rem .38rem .34rem;box-shadow:0 .22rem #e9a044,0 .4rem .8rem #6e45252e;text-align:left;font:1.13rem Q;white-space:nowrap;position:relative;min-width:8rem}
+#ui .purse small{display:block;font:1rem Q;color:#9d5214}
+#ui .purse .face{width:2.75rem;height:2.75rem;flex:none}
+#ui .purse:disabled{background:#edf3f4;color:#536576;border-color:white;box-shadow:0 .18rem #a6b8c7;cursor:default;transform:none}
+#ui .purse:disabled small{color:#526471}
+#ui .purse.paid{background:#ddfff0;border-color:white;box-shadow:0 .18rem #58b599}
+#ui .purse.paid small{color:#09624e}
+.balance{position:absolute;top:-.72rem;left:.08rem;color:white;background:#14755f;font-size:.85rem;border-radius:2rem;padding:.04rem .38rem}
+.finishFund{background:#205974;color:white;padding:1rem 1.3rem;font-size:1.13rem}
+.giftCoin{position:fixed;pointer-events:none;z-index:6;translate:-50% -50%}
+.reading .fund{visibility:hidden}
+#ui .purses:has(:nth-child(7)) .purse{flex-direction:column;font-size:1rem;gap:.1rem;padding:.3rem .5rem;text-align:center;min-width:5.1rem}
+#ui .purses:has(:nth-child(7)) .face{width:2.1rem;height:2.1rem}
+#ui .purses:has(:nth-child(7)) small{font-size:.93rem}
+@media(max-aspect-ratio:1.6){
+ #ui .purse{padding:.28rem .55rem;min-width:7.5rem}
+ #ui .purses:has(:nth-child(7)) .purse{min-width:0;width:7.35vw;padding:.35rem 0}
+ .fundRow,.purses{gap:.34rem}
+ .finishFund{padding:.9rem .7rem}
+}
+#ui .hint{max-width:100%;white-space:normal;overflow:visible;line-height:1.27;text-wrap:balance}
+#ui .fund .hint{max-width:85vw}
+#ui .hint:empty{display:none}
+#ui .health{cursor:pointer;text-align:left}
+#ui .health:hover{transform:none}
+#ui .tipControl{display:inline-grid;place-items:center;border-radius:50%;background:#d1f2f0;color:#16576c;font-size:1em;line-height:1;width:1.44em;height:1.44em;box-shadow:none;padding:0;margin-left:.55em}
+#ui .tipText{display:block;padding:.3em .4em .14em;color:#32617b;font-size:.96em;max-width:37em}
+#ui .tipText[hidden]{display:none}
 </style>
 <div id="pace" hidden><i id="timerRing"></i><b id="time"></b><span id="progress"></span></div>
 <div id="tools"><button id="openChat" class="round" title="Trò chuyện" aria-label="Trò chuyện"><svg viewBox="0 0 24 24"><path d="M6 18l-3 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H6zM7 9h10M7 13h6"/></svg><span id="unread"></span></button></div>

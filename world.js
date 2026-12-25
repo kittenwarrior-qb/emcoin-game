@@ -566,14 +566,9 @@ function animateTable(age,angle,t,pos,roll){
  const impact=landing?T.MathUtils.clamp(since/.35,0,1):1
  const punch=landing&&!reduced.matches?Math.sin(pi*impact)**2:0
  let mask=0
- if(reached&&!reduced.matches){
-  for(let j=0;j<2&&j<reached;j++){
-   const i=(index-j+positions.length)%positions.length
-   const u=T.MathUtils.clamp((since+j*step)/(j===0&&landing ? .35 : .235),0,1)
-   if(u>=1)continue
-   contactLift[i]=Math.sin(pi*u)**2*(j===0&&landing?.29:.135)
-   mask|=1<<i
-  }
+ if(landing&&impact<1&&!reduced.matches){
+  contactLift[index]=-.042*punch
+  mask=1<<index
  }
  const dirty=lastContact|mask
  lastContact=mask
@@ -657,16 +652,25 @@ export function frame(t,pos,roll,view,instant=false,reading=false,result=null,ag
  tableRoot.scale.y=1-.105*Math.sin(4*pi*pulse)*(1-pulse)
  const landed=roll&&roll.age>=R.timing.walk+roll.n*R.timing.step
  animateTable(age,yaw,t,pos,roll)
- let [x,z]=positions[pos],jump=0,f=0
+ let [x,z]=positions[pos],f=0,glide=0
  if(roll){
   f=Math.min(1,roll.age/1.24)
-  const step=Math.min(roll.n,Math.max(0,(roll.age-R.timing.walk)/R.timing.step)),index=(pos+Math.floor(step))%30,u=step%1
-  ;[x,z]=positions[index].map((v,j)=>T.MathUtils.lerp(v,positions[(index+1)%30][j],u))
-  jump=Math.sin(u*pi)
+  // Match the step clock at each tile, easing only the departure and stop.
+  const step=T.MathUtils.clamp((roll.age-R.timing.walk)/R.timing.step,0,roll.n)
+  const i=Math.floor(step),u=step-i,n=positions.length
+  const a=positions[(pos+i)%n],b=positions[(pos+i+1)%n]
+  const prev=i?positions[(pos+i+n-1)%n]:b
+  const next=i+1<roll.n?positions[(pos+i+2)%n]:a
+  const blend=u*u*(3-2*u),out=.5*u*(1-u)**2,into=.5*u*u*(1-u)
+  x=a[0]+(b[0]-a[0])*blend+out*(b[0]-prev[0])-into*(next[0]-a[0])
+  z=a[1]+(b[1]-a[1])*blend+out*(b[1]-prev[1])-into*(next[1]-a[1])
+  glide=T.MathUtils.smoothstep(Math.min(step,roll.n-step),0,.52)
  }
- const arrival=landed?contactLift[(pos+roll.n)%30]:0
- pawn.position.set(x,.25+arrival*1.12,z);token.position.y=jump*.67+.031+.027*Math.sin(3*t)
- token.scale.set(.78-.08*jump,.78+.18*jump+.29*arrival,.78-.08*jump);token.rotation.y=.23*Math.sin(2*t)
+ const arrival=landed?contactLift[(pos+roll.n)%positions.length]:0
+ pawn.position.set(x,.25+arrival*1.12,z)
+ token.position.y=.031+(1-glide)*.027*Math.sin(3*t)
+ token.scale.set(.78,.78+.48*arrival,.78)
+ token.rotation.y=.23*Math.sin(2*t)
  const edge=T.MathUtils.smoothstep(Math.abs(x),4.8,5.39)
  token.position.x=Math.sign(x)*edge*.2
  token.position.z=edge*.13
