@@ -1,0 +1,41 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EmCoin · Chơi cùng nhau</title>
+<meta name="description" content="Bàn chơi 3D giúp nhóm bạn gọi tên và chia sẻ cảm xúc.">
+<!--head--><style>/*font*/</style><link rel="stylesheet" href="home.css">
+<body data-table="GocHocTap">
+<main>
+ <header><i class="coin" aria-hidden="true">♥</i><h1>EmCoin</h1></header>
+ <fieldset id="tables"><legend>Chọn bàn chơi</legend>
+  <label><input type="radio" name="table" value="GocHocTap" checked><img src="study-preview.webp" alt="" width="640" height="360"><span>Góc Học Tập</span></label>
+  <label><input type="radio" name="table" value="AnhSao"><img src="stars-preview.webp" alt="" width="640" height="360"><span>Góc Nhỏ Ánh Sao</span></label>
+  <label><input type="radio" name="table" value="EmCoin"><img src="board-preview.webp" alt="" width="640" height="360"><span>Đảo Trao Gửi</span></label>
+ </fieldset>
+ <section id="play">
+  <button id="resume" type="button" hidden></button>
+  <nav role="tablist" aria-label="Cách chơi">
+   <button role="tab" id="tab-new" aria-controls="new" aria-selected="true">Tạo phòng</button>
+   <button role="tab" id="tab-join" aria-controls="join" aria-selected="false" tabindex="-1">Vào phòng</button>
+   <button role="tab" id="tab-solo" aria-controls="solo" aria-selected="false" tabindex="-1">Chung một máy</button>
+  </nav>
+  <label class="name">Tên của bạn<input id="name" maxlength="12" autocomplete="nickname" enterkeyhint="done" placeholder="Ví dụ: Bống"></label>
+  <form id="new" role="tabpanel" aria-labelledby="tab-new">
+   <fieldset class="seats"><legend>Nhóm có mấy bạn?</legend>
+    <label><input type="radio" name="seats" value="5" checked><b>5</b></label><label><input type="radio" name="seats" value="6"><b>6</b></label><label><input type="radio" name="seats" value="7"><b>7</b></label><label><input type="radio" name="seats" value="8"><b>8</b></label><label><input type="radio" name="seats" value="9"><b>9</b></label><label><input type="radio" name="seats" value="10"><b>10</b></label>
+   </fieldset>
+   <p id="mode"></p>
+   <button class="go">Tạo phòng</button>
+  </form>
+  <form id="join" role="tabpanel" aria-labelledby="tab-join" hidden>
+   <label>Mã phòng<input id="code" required minlength="4" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCDE"></label>
+   <p id="found"></p>
+   <button class="go">Vào phòng</button>
+  </form>
+  <form id="solo" role="tabpanel" aria-labelledby="tab-solo" hidden>
+   <p>Cả nhóm chuyền tay nhau một máy. Không cần mạng sau khi đã mở bàn.</p>
+   <button class="go">Mở bàn chơi</button>
+  </form>
+  <p id="problem" role="alert"></p>
+ </section>
+</main>
+<script src="home.js"></script>
+</html>

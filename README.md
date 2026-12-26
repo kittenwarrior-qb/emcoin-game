@@ -4,6 +4,29 @@ Prototype EmCoin 3D cho nhóm chơi chung một máy hoặc nhiều trình duy�
 
 ![Hai xúc xắc trong Góc Học Tập](study.png)
 
+## Chơi qua mạng: server và client
+
+    npm ci
+    npm run build:client
+    npm run serve
+
+Mở http://127.0.0.1:4190. Trang chủ cho tạo phòng, vào phòng bằng mã hoặc mã QR, và chơi chung một máy. Muốn điện thoại cùng Wi-Fi vào được, chạy `npm run serve -- --lan` rồi mở địa chỉ được in ra.
+
+- **client/** chỉ gồm trang chủ (home.*) và phần nối mạng (link.*). Bàn 3D, hiệu ứng, âm thanh, luật và mọi bảng được build.cjs đóng gói thẳng từ các module của prototype ở thư mục gốc, nên sửa prototype rồi build lại là client có ngay.
+- **server/room.cjs** giữ một ván: luật chạy ở server, đồng hồ chung, ghế, tên. **server/store.cjs** ghi ván ra đĩa. **server/index.cjs** phục vụ trang, mở phòng và nối WebSocket.
+- Khởi động lại server không mất ván. Đóng trang rồi mở lại vẫn đúng ghế. Không còn ai trong phòng thì đồng hồ dừng, phòng giữ 24 giờ. Rời phòng, hoặc vắng quá 5 phút, thì bạn khác được ngồi vào ghế đó.
+- Nhật ký chỉ nằm trên máy người viết. Tin nhắn được chuyển đi, không lưu. Tên người chơi có trong file của phòng ở server/data.
+- Chưa có tài khoản, kiểm duyệt tin nhắn hay trang quản trị. Ai có mã phòng đều vào được.
+
+Biến môi trường: PORT (4190), HOST=0.0.0.0, DATA_DIR, TRUST_PROXY=1 khi đứng sau một reverse proxy. Khi đưa lên mạng cần HTTPS ở proxy.
+
+    npm run test:server    # luật qua mạng, ghế, khởi động lại, trọn ván 5–10 người
+    npm run test:client    # trang chủ, mời, vào phòng, mất mạng, rời phòng, điện thoại dọc
+    npm run test:looks     # so từng điểm ảnh với prototype
+    npm run parity         # chạy lại test trình duyệt của prototype trên client mới
+
+Các lệnh dưới đây là của bản prototype gốc, vẫn chạy riêng được.
+
 ## Thử một ván
 
 Chọn Menu → Phòng mẫu để đổi số người. Có thể ghi nhật ký trước khi bấm Bắt đầu. Chọn Xem vai hoặc Sẵn sàng. Chạm một trong hai viên hoặc bấm Tung 2 xúc xắc. Kéo để xoay, dùng hai ngón hoặc con lăn để thu phóng. Chạm một bộ thẻ để xem nội dung. Menu → Xem cảnh cho phép thử riêng một ô hoặc xem điều kiện thắng trong ván mẫu mới.

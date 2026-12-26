@@ -1,0 +1,37 @@
+#gather{position:absolute;z-index:3;left:2.3%;top:calc(4.5% + max(3.6rem,44px));display:grid;grid-template-columns:auto auto;align-items:center;gap:.1rem .9rem;width:max-content;max-width:30vw;padding:.7rem .8rem .75rem 1.15rem;border-radius:1.5rem;background:#fffef6f2;color:#174861;box-shadow:0 .22rem #a9d8d6,0 .5rem 1.2rem #123f5533;transition:opacity .3s}
+#gather small{grid-column:1;font-size:max(.86rem,11px);color:#27657a}
+#gather b{grid-column:1;font-size:max(1.9rem,20px);line-height:1.1;letter-spacing:.12em}
+#gather button{white-space:nowrap;grid-column:2;grid-row:1/3;padding:.6rem 1rem;min-height:36px;background:#0f7587;color:white;font-size:max(1.05rem,13px);box-shadow:0 .2rem #0a4f5e}
+#gather span{grid-column:1/-1;font-size:max(.92rem,11.5px);line-height:1.3}
+:is(.reading,.intro,.joining,.landing) #gather,body:has(#chat:not([hidden])) #gather{opacity:0;visibility:hidden}
+#invite{position:fixed;inset:0;margin:auto;border:0;padding:1.6rem;display:flex;gap:1.6rem;align-items:center;width:max-content;max-width:94vw;max-height:94vh;overflow:auto;border-radius:2rem;background:#fffef6;color:#174861;font-family:Q,sans-serif;box-shadow:0 .4rem #a9d8d6,0 1.4rem 3.4rem #06243a80}
+#invite::backdrop{background:#052d4999}
+#invite .qr svg{display:block;width:min(19rem,62vh,38vw);height:auto;fill:#123c50;stroke:none;background:white;border-radius:1rem}
+#invite .words{display:grid;justify-items:start;gap:.55rem;width:min(20rem,44vw)}
+#invite small{font-size:max(1rem,12px);color:#27657a}
+#invite .code{font-size:max(3rem,30px);line-height:1;letter-spacing:.1em;overflow-wrap:anywhere}
+#invite p{margin:0;font-size:max(1.05rem,12.5px);line-height:1.4}
+#invite input{width:100%;padding:.6rem .9rem;border:1px solid #b6d5d2;border-radius:1rem;background:white;color:#164467;font:max(.95rem,12px) Q,sans-serif}
+#invite button{padding:.7rem 1.2rem;min-height:38px;background:#d9f1ed;color:#15475c;font-size:max(1.1rem,13px);box-shadow:none}
+#invite .main{background:linear-gradient(#ffdf7c,#ffbf46);color:#5d370e;box-shadow:0 .22rem #d6802b}
+#invite .x{position:absolute;right:.7rem;top:.7rem;width:36px;height:36px;min-height:0;padding:0;font-size:1.5rem;line-height:1}
+#invite :focus-visible{outline:3px solid #0f7587;outline-offset:2px}
+/* On a short screen the clock stands in two small rows, so the words keep to two lines and the banner stays in the top bar. */
+@media(max-height:480px){
+ #coach{gap:.5rem;padding-block:2px}
+ #coach #pace.onboard{display:grid;grid-template-columns:auto auto;gap:0 .35rem;padding:.2rem .7rem;border-radius:1rem;line-height:1.15}
+ #coach #pace.onboard[hidden]{display:none}
+ #coach #progress{grid-column:1/-1;border:0;padding:0;font-size:10px}
+ #coach #timerRing{width:1.1rem;height:1.1rem}
+ #say .words{line-height:1.08}
+}
+/* Ten friends on a phone: long role names take two lines instead of running into the next face. */
+.crew.many:not(.picking) .seat:not(.active) small{white-space:normal;max-width:calc(100% - 2px);padding:.04rem 1px .1rem;line-height:1.08;text-align:center;border-radius:0 0 .7rem .7rem}
+/* Small phones: the top bar keeps only its numbers, which leaves the banner enough room to stay off the board. */
+@media(max-height:480px) and (max-width:740px){
+ header .logo,#ui .health b,#ui .health .bar{display:none}
+ #ui header,#ui header .row{gap:.4rem}
+ #ui .roster{margin-left:0;padding-inline:.7rem}
+ #ui .health{padding-right:.9rem}
+ #say .words small{display:none}
+}
