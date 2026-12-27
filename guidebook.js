@@ -8,13 +8,13 @@ const GIVE='Mỗi bạn góp 1 xu vào quỹ chung, hoặc bỏ qua.'
 // What to do on each tile. Keep in step with route() and resolve() in rules.js.
 export const TILES={
  start:{icon:'➜',story:true,steps:['Bạn nhận 1 xu vào ví.',FOUR,GIVE],tip:'Phải dừng đúng ô này mới có xu, đi ngang qua thì không.'},
- normal:{icon:'✦',story:true,steps:[FOUR,GIVE,'Cả nhóm đổi <button data-g="roles">vai trò</button> cho nhau.'],tip:'Xem vai trò mới của mình trước khi sang lượt sau nhé.'},
+ normal:{icon:'✦',story:true,steps:['Bạn nhận 1 xu vào ví.',FOUR,GIVE,'Cả nhóm đổi <button data-g="roles">vai trò</button> cho nhau.'],tip:'Xem vai trò mới của mình trước khi sang lượt sau nhé.'},
  storm:{icon:'ϟ',story:true,steps:['Quỹ chung mất 1 xu. Quỹ trống thì không mất gì.','Người Im Lặng chọn một bạn không nói lượt này.',FOUR,GIVE],tip:'Bạn được chọn vẫn chơi cùng, chỉ là lắng nghe thay vì nói.'},
- lucky:{icon:'★',story:false,steps:['Bạn nhận 1 xu vào ví.','Người Chữa Lành có thể giúp một bạn đang im lặng được nói lại.',GIVE],tip:'Nhóm 5 người không có Người Chữa Lành, nên bỏ qua bước 2.'},
- hug:{icon:'♥',story:false,steps:['Người Dẫn Lối chọn một bạn, hoặc cả nhóm.','Rút thẻ Bí kíp tự ôm và làm theo thẻ.',GIVE],tip:'Thẻ này chỉ cách tự ôm mình, không ai phải ôm nếu không thích.'},
+ lucky:{icon:'★',story:false,steps:['Bạn nhận <b>2 xu</b> vào ví.','Người Chữa Lành có thể giúp một bạn đang im lặng được nói lại.',GIVE],tip:'Nhóm 5 người không có Người Chữa Lành, nên bỏ qua bước 2.'},
+ hug:{icon:'♥',story:false,steps:['Bạn nhận 1 xu vào ví.','Người Dẫn Lối chọn một bạn, hoặc cả nhóm.','Rút thẻ Bí kíp tự ôm và làm theo thẻ.',GIVE],tip:'Thẻ này chỉ cách tự ôm mình, không ai phải ôm nếu không thích.'},
  rest:{icon:'☕︎',story:false,steps:['1 xu trong ví bạn tự vào quỹ chung. Ví trống thì thôi.','Bạn được nghỉ, không phải kể chuyện.','Các bạn khác có thể góp thêm 1 xu.'],tip:'Ở ô này, xu của bạn được góp luôn nên không cần bấm.'},
- random:{icon:'☾',story:true,steps:['Quản Trò làm thay vai trò của bạn trong 3 lượt, tính cả lượt này.','Bạn vẫn kể chuyện như thường: '+FOUR.toLowerCase(),GIVE],tip:'Sau 3 lượt, bạn lại giữ vai trò của mình.'},
- finish:{icon:'⚑',story:true,steps:['Kiểm tra: quỹ đủ xu và mọi ví đều trống chưa?','Đủ rồi: cả nhóm <button data-g="win">chiến thắng</button>!','Chưa đủ: '+FOUR.toLowerCase()+' Sau đó góp xu và đi tiếp.'],tip:'Không cần dừng đúng ô này mới chiến thắng.'}
+ random:{icon:'☾',story:true,steps:['Bạn nhận 1 xu vào ví.','Quản Trò làm thay vai trò của bạn trong 3 lượt, tính cả lượt này.','Bạn vẫn kể chuyện như thường: '+FOUR.toLowerCase(),GIVE],tip:'Sau 3 lượt, bạn lại giữ vai trò của mình.'},
+ finish:{icon:'⚑',story:true,steps:['Bạn nhận 1 xu vào ví.','Kiểm tra: quỹ đủ xu và mọi ví đều trống chưa?','Đủ rồi: cả nhóm <button data-g="win">chiến thắng</button>!','Chưa đủ: '+FOUR.toLowerCase()+' Sau đó góp xu và đi tiếp.'],tip:'Không cần dừng đúng ô này mới chiến thắng.'}
 }
 const list=steps=>'<ol>'+steps.map(t=>'<li><span>'+t+'</span></li>').join('')+'</ol>'
 const tip=t=>'<p class="gTip"><b>Mẹo:</b> '+t+'</p>'
@@ -33,7 +33,7 @@ function topic(id,s){
    text:list(['<b>Tình huống:</b> rút một thẻ và đọc lên.','<b>Cảm xúc:</b> chọn những thẻ đúng với cảm xúc của bạn.','<b>Kể chuyện:</b> kể một chuyện của bạn, hoặc bỏ qua.','<b>Lắng nghe:</b> Người Kết Nối nhắc lại, Người Gợi Mở đọc thẻ Phản tư, cả nhóm động viên.'])}),
   roles:()=>({color:'#c6b4dc',title:'Vai trò trong nhóm',text:'<div class="gRoles">'+ROLES.map(([name,icon,color,does])=>'<div style="--c:'+color+'"><i>'+icon+'</i><span><b>'+name+'</b>'+does+'</span></div>').join('')+'</div>'+tip('Chạm vào mặt các bạn dưới bàn để xem vai trò của từng bạn.')}),
   win:()=>({color:'#a5ddd3',title:'Cả nhóm cùng chiến thắng khi',art:pop('board','Bàn chơi 30 ô'),
-   text:list(['Quỹ chung có đủ <b>'+s.target+' xu</b> (3 xu cho mỗi bạn).','Ví của tất cả các bạn đều <b>trống</b>.'])+'<p>Cuối mỗi lượt, mỗi bạn góp tối đa 1 xu: chạm vào mặt viền vàng.</p>'+tip('Mỗi bạn bắt đầu với 1 xu. Dừng ở vài ô sẽ được thêm xu.')})
+   text:list(['Quỹ chung có đủ <b>'+s.target+' xu</b> (3 xu cho mỗi bạn).','Ví của tất cả các bạn đều <b>trống</b>.'])+'<p>Cuối mỗi lượt, mỗi bạn góp tối đa 1 xu: chạm nút <b>Góp</b> dưới mặt mình để bỏ xu vào ví chung.</p>'+tip('Mỗi bạn bắt đầu với 1 xu. Dừng ở ô nào cũng được 1 xu, May Mắn được 2. Chỉ Bão và Nghỉ Chân là không.')})
  }[id]()
 }
 const css=`#guidebook{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#12384ecc;color:#33394f;touch-action:manipulation;user-select:none;font:700 clamp(14px,min(2.9vh,1.95vw),22px)/1.35 Q,Arial;--g:clamp(8px,2vh,18px)}

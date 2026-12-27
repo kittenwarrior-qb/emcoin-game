@@ -120,12 +120,14 @@ test('whole games to the win, at every table size',async t=>{
  t.mock.timers.enable({apis:['setTimeout']})
  for(let count=5;count<=10;count++){
   let s
-  const dice=()=>{const n=Array.from({length:11},(_,i)=>i+2).find(d=>R.TILES[(s.position+d)%30]==='lucky')||2,a=Math.min(6,n-1);return [a,n-a]}
+  // Lucky pays two but only one can leave a wallet each turn, so the last coins come from a tile that pays one.
+  const dice=()=>{const want=s.health+s.players.reduce((sum,p)=>sum+p.wallet,0)+2<s.target?'lucky':'hug',n=Array.from({length:11},(_,i)=>i+2).find(d=>R.TILES[(s.position+d)%30]===want)||2,a=Math.min(6,n-1);return [a,n-a]}
   const room=createRoom({code:'T'+count+'00',count,dice}),c=phone();await room.join(c,{})
   s=c.last.game
   for(let i=0;i<4000&&s.phase!=='finish';i++,s=c.last.game){
    if(c.last.rolling){t.mock.timers.tick(9000);continue}
    if(s.phase==='roll'){c.move('roll');continue}
+   if(s.phase==='care')c.move('recipient','group')
    if(s.phase==='deposit')for(const p of s.players)c.move('give',p.id)
    c.move('next')
   }

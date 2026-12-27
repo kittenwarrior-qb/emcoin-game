@@ -16,22 +16,3 @@
 #invite .main{background:linear-gradient(#ffdf7c,#ffbf46);color:#5d370e;box-shadow:0 .22rem #d6802b}
 #invite .x{position:absolute;right:.7rem;top:.7rem;width:36px;height:36px;min-height:0;padding:0;font-size:1.5rem;line-height:1}
 #invite :focus-visible{outline:3px solid #0f7587;outline-offset:2px}
-/* On a short screen the clock stands in two small rows, so the words keep to two lines and the banner stays in the top bar. */
-@media(max-height:480px){
- #coach{gap:.5rem;padding-block:2px}
- #coach #pace.onboard{display:grid;grid-template-columns:auto auto;gap:0 .35rem;padding:.2rem .7rem;border-radius:1rem;line-height:1.15}
- #coach #pace.onboard[hidden]{display:none}
- #coach #progress{grid-column:1/-1;border:0;padding:0;font-size:10px}
- #coach #timerRing{width:1.1rem;height:1.1rem}
- #say .words{line-height:1.08}
-}
-/* Ten friends on a phone: long role names take two lines instead of running into the next face. */
-.crew.many:not(.picking) .seat:not(.active) small{white-space:normal;max-width:calc(100% - 2px);padding:.04rem 1px .1rem;line-height:1.08;text-align:center;border-radius:0 0 .7rem .7rem}
-/* Small phones: the top bar keeps only its numbers, which leaves the banner enough room to stay off the board. */
-@media(max-height:480px) and (max-width:740px){
- header .logo,#ui .health b,#ui .health .bar{display:none}
- #ui header,#ui header .row{gap:.4rem}
- #ui .roster{margin-left:0;padding-inline:.7rem}
- #ui .health{padding-right:.9rem}
- #say .words small{display:none}
-}

@@ -14,7 +14,7 @@ test('36 pairs × 30 starting squares, wrap, effect once, no extra roll',()=>{
   assert.ok(R.roll(s,[a,b]))
   const expected=(i+a+b)%30,k=tiles[expected]
   assert.deepEqual([s.die,s.position,s.tile,s.phase],[a+b,expected,k,'effect'])
-  assert.equal(s.players[1].wallet,k==='rest'?0:['start','lucky'].includes(k)?2:1)
+  assert.equal(s.players[1].wallet,k==='rest'?0:1+{start:1,normal:1,lucky:2,hug:1,random:1,finish:1,storm:0}[k])
   assert.equal(s.health,k==='rest'?1:0)
   const snap=R.clone(s)
   assert.equal(R.roll(s,[1,1]),false);R.resolve(s);assert.deepEqual(s,snap)
@@ -76,6 +76,25 @@ test('storm subtracts once, sleep lasts three turns, no negative coins',()=>{
  const a=start();R.setScenario(a,'random');R.roll(a,[1,1])
  for(let i=3;i;i--){assert.equal(a.roleOverrides[0].remaining,i);R.newTurn(a)}
  assert.deepEqual(a.roleOverrides,[])
+})
+test('a group that always gives wins in the promised time',()=>{
+ for(const n of [5,6]){
+  const turns=Array.from({length:60},()=>{
+   const s=start(n),die=()=>1+Math.floor(Math.random()*6)
+   while(!s.finished){
+    assert.ok(s.turn<120)
+    R.roll(s,[die(),die()])
+    while(s.phase!=='roll'&&!s.finished){
+     if(s.phase==='silence')R.silence(s,(R.actor(s,'silencer')+1)%n)
+     if(s.phase==='emotion')s.emotions=[1]
+     if(s.phase==='deposit')s.players.forEach(p=>R.donate(s,p.id))
+     R.next(s);R.invariant(s)
+    }
+   }
+   return s.turn
+  }).sort((a,b)=>a-b)
+  assert.ok(turns[30]<=22,n+' bạn: '+turns[30]+' lượt')
+ }
 })
 test('no repeats within a shuffled deck',()=>{
  const s=start()

@@ -39,8 +39,9 @@ Chọn Menu → Phòng mẫu để đổi số người. Có thể ghi nhật k�
 - 5–6 người dùng 16 thẻ cảm xúc. 7–10 người dùng 32 thẻ theo quyết định của dự án cho nhóm 7. Bản in ghi 8–10 cho chế độ đầy đủ và 5–8 ở phần chuẩn bị.
 - Mỗi người nhận 1 EmCoin, EmHealth bắt đầu ở 0. Một quân chung đi tiếp từ vị trí trước đó. Người sau chủ phòng tung đầu tiên. Vai được chia ngẫu nhiên, công khai.
 - Người tung rút Tình huống và có thể chọn nhiều cảm xúc. EMPASS cho phép bỏ chia sẻ. Kết Nối phản hồi trước, Gợi Mở đọc Phản tư, các bạn còn lại có thể động viên. Không yêu cầu nhập câu chuyện hay câu trả lời riêng tư. Mỗi người có thể góp một xu mỗi lượt.
-- Khởi Hành cộng một xu khi dừng. Bão trừ tối đa một xu chung và có người tạm im lặng. Ô Thường chia lại vai. Ngủ Quên chuyển nhiệm vụ cho Quản Trò trong ba lượt tính cả lượt hiện tại.
-- May Mắn, Ôm Ấp và Nghỉ Chân bỏ lượt kể. May Mắn cộng một xu và cho phép Chữa Lành nếu có vai. Ôm Ấp rút Bí kíp tự ôm cho một bạn hoặc cả nhóm. Nghỉ Chân góp bắt buộc nếu còn xu, tính vào hạn mức của lượt.
+- Dừng ở ô nào người tung cũng nhận một xu, May Mắn nhận hai. Riêng Bão và Nghỉ Chân không cho xu (bảng COINS trong rules.js). Đây là thay đổi so với bản in, nơi chỉ Khởi Hành và May Mắn cho một xu: với luật cũ, nhóm 5 bạn góp đều vẫn cần khoảng 170 lượt mới thắng, luật mới còn khoảng 13 lượt.
+- Bão trừ tối đa một xu chung và có người tạm im lặng. Ô Thường chia lại vai. Ngủ Quên chuyển nhiệm vụ cho Quản Trò trong ba lượt tính cả lượt hiện tại.
+- May Mắn, Ôm Ấp và Nghỉ Chân bỏ lượt kể. May Mắn cho phép Chữa Lành nếu có vai. Ôm Ấp rút Bí kíp tự ôm cho một bạn hoặc cả nhóm. Nghỉ Chân góp bắt buộc nếu còn xu, tính vào hạn mức của lượt.
 - Không tự thắng ở ô 15. Cần EmHealth đạt ít nhất 3 × số người và mọi ví cá nhân rỗng. Nhóm gửi quân chung và kết thúc sau nhật ký cuối.
 
 ## Phạm vi
@@ -67,7 +68,7 @@ Ghi chú về phong cách nhân vật nằm trong docs/memory.
 
 ## Hiệu ứng
 
-vfx.js vẽ bụi xúc xắc, vệt xu, tia ở ô vừa chạm và hạt riêng của tám loại ô. Mọi hạt tính từ đồng hồ của cú tung và gom vào một lần vẽ. party.js lo phần trên màn hình: ánh sáng khi thẻ mở, trái tim khi góp xu, pháo giấy khi cả nhóm thắng. Cả hai tắt khi máy bật giảm chuyển động. Kiểm tra bằng `node vfx.test.cjs`.
+vfx.js vẽ bụi xúc xắc, vệt xu, tia ở ô vừa chạm và hạt riêng của tám loại ô. Mọi hạt tính từ đồng hồ của cú tung và gom vào một lần vẽ. coins.js cho xu bay từ ô vừa dừng vào ví người chơi, và từ ví vào quỹ chung. Tới bước góp, ví chung hiện giữa bàn với đủ chỗ trống cần lấp, một xu mờ bay mẫu để chỉ đường. party.js lo phần trên màn hình: ánh sáng khi thẻ mở, trái tim khi góp xu, pháo giấy khi cả nhóm thắng. Cả hai tắt khi máy bật giảm chuyển động. Kiểm tra bằng `node vfx.test.cjs`.
 
 ## Giao diện dưới bàn
 
