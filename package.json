@@ -7,15 +7,22 @@
     "coop": "node coop.cjs",
     "build": "node build.cjs",
     "test": "node --test rules.test.cjs",
-    "smoke": "node smoke.cjs"
+    "smoke": "node smoke.cjs",
+    "build:client": "node client/build.cjs",
+    "serve": "node server/index.cjs",
+    "test:server": "node --test server/server.test.cjs",
+    "parity": "node client/parity.cjs",
+    "test:client": "node client/client.test.cjs",
+    "test:looks": "node client/looks.cjs"
   },
   "dependencies": {
+    "qrcode-generator": "2.0.4",
     "three": "0.185.1",
     "ws": "8.21.3"
   },
   "devDependencies": {
     "esbuild": "0.25.12",
-    "sharp": "0.35.5",
-    "playwright": "1.59.1"
+    "playwright": "1.59.1",
+    "sharp": "0.35.5"
   }
 }

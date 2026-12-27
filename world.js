@@ -579,6 +579,11 @@ export const lift={...props,
 document.addEventListener('pointerdown',floating.wake,{passive:true,capture:true})
 export function busy(){return arrival.busy()||lift.busy()||guide?.visit||draw.busy||floating.busy||hops.size||beach.busy()||performance.now()-Math.max(spin,tablePress)<840}
 export const announcing=()=>arrival.busy()
+// Where the pawn is on the screen.
+export function pawnSpot(){
+ const v=token.getWorldPosition(new T.Vector3()).project(camera)
+ return {x:(1+v.x)*innerWidth/2,y:(1-v.y)*innerHeight/2}
+}
 export function deckOrigin(type){
  const d=decks.find(d=>d.type===type)
  const p=d.top.getWorldPosition(new T.Vector3())

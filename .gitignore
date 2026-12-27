@@ -2,3 +2,5 @@ node_modules/
 game.js
 *.log
 .env*
+client/dist/
+server/data/
